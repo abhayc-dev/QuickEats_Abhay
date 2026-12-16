@@ -79,7 +79,7 @@ export default function ShopDetail() {
                 colors={["transparent", "rgba(0,0,0,0.8)"]}
                 style={styles.bannerGradient}
               />
-              <View style={[styles.bannerContent, { paddingBottom: 20 }]}>
+              <View style={[styles.bannerContent, { paddingBottom: radius.xl + spacing.md }]}>
                 <Text style={styles.name}>{shop.name}</Text>
                 <View style={styles.bannerMetaRow}>
                   {rating && (
@@ -123,6 +123,7 @@ export default function ShopDetail() {
                 )}
               />
             </View>
+            <View style={{ height: spacing.lg }} />
           </>
         }
         renderItem={({ item }) => (
