@@ -152,11 +152,26 @@ export const placeOrder = async (req, res) => {
         }
         // Socket only reaches an owner whose app is open and connected —
         // push covers the backgrounded/closed case too.
-        sendPushNotifications(shopOrder.owner?.expoPushTokens, {
-          title: "New order!",
-          body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
-          data: { type: "newOrder", orderId: newOrder._id.toString() },
-        });
+        if (ownerId) {
+          Order.countDocuments({ shopOrders: { $elemMatch: { owner: ownerId, status: "pending" } } })
+            .then((pendingCount) =>
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: newOrder._id.toString() },
+                badge: pendingCount,
+              })
+            )
+            .catch(() => {
+              // Badge count is a nice-to-have — still send the push without
+              // one rather than losing the alert entirely.
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: newOrder._id.toString() },
+              });
+            });
+        }
       });
     }
 
@@ -217,11 +232,24 @@ export const verifyPayment = async (req, res) => {
             payment: order.payment,
           });
         }
-        sendPushNotifications(shopOrder.owner?.expoPushTokens, {
-          title: "New order!",
-          body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
-          data: { type: "newOrder", orderId: order._id.toString() },
-        });
+        if (ownerId) {
+          Order.countDocuments({ shopOrders: { $elemMatch: { owner: ownerId, status: "pending" } } })
+            .then((pendingCount) =>
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: order._id.toString() },
+                badge: pendingCount,
+              })
+            )
+            .catch(() => {
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: order._id.toString() },
+              });
+            });
+        }
       });
     }
 
