@@ -12,7 +12,7 @@ import { useCartStore } from "../store/cart";
 import { useLocationStore } from "../store/location";
 import { getSocket, disconnectSocket } from "../lib/socket";
 import { getOrderSuccessPlayer } from "../lib/sound";
-import type { Order, ShopOrderStatus } from "../types";
+import type { Order, Shop, ShopOrderStatus } from "../types";
 
 // Without this, the order-placed chime stays silent on an iPhone with the
 // physical ring switch set to silent — iOS mutes app audio by default
@@ -63,6 +63,17 @@ function patchOrderStatus(orderId: string, shopId: string, status: ShopOrderStat
           }
         : o
     );
+  });
+}
+
+// The Home shop list and the shop-detail screen both read from this same
+// per-city cache (shop/[id].tsx finds the shop by id out of the list
+// rather than fetching its own query) — patching it here is enough to
+// update both at once, for whichever city key happens to be cached.
+function patchShopStatus(shopId: string, isOpen: boolean) {
+  queryClient.setQueriesData<Shop[]>({ queryKey: ["shops"] }, (old) => {
+    if (!old) return old;
+    return old.map((shop) => (shop._id === shopId ? { ...shop, isOpen } : shop));
   });
 }
 
@@ -130,16 +141,23 @@ export default function RootLayout() {
       shopId: string;
       status: ShopOrderStatus;
     }) => patchOrderStatus(orderId, shopId, status);
+    // Backend broadcasts this to every connected socket (not a per-user
+    // room) whenever an owner flips their shop's Accepting Orders toggle —
+    // already wired up on the web frontend, just never on mobile until now.
+    const onShopStatusUpdate = ({ shopId, isOpen }: { shopId: string; isOpen: boolean }) =>
+      patchShopStatus(shopId, isOpen);
 
     socket.on("connect", onConnect);
     socket.on("update-status", onStatusUpdate);
     socket.on("orderDelivered", onStatusUpdate);
+    socket.on("shopStatusUpdate", onShopStatusUpdate);
     socket.connect();
 
     return () => {
       socket.off("connect", onConnect);
       socket.off("update-status", onStatusUpdate);
       socket.off("orderDelivered", onStatusUpdate);
+      socket.off("shopStatusUpdate", onShopStatusUpdate);
     };
   }, [user?._id]);
 
