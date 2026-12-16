@@ -152,11 +152,26 @@ export const placeOrder = async (req, res) => {
         }
         // Socket only reaches an owner whose app is open and connected —
         // push covers the backgrounded/closed case too.
-        sendPushNotifications(shopOrder.owner?.expoPushTokens, {
-          title: "New order!",
-          body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
-          data: { type: "newOrder", orderId: newOrder._id.toString() },
-        });
+        if (ownerId) {
+          Order.countDocuments({ shopOrders: { $elemMatch: { owner: ownerId, status: "pending" } } })
+            .then((pendingCount) =>
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: newOrder._id.toString() },
+                badge: pendingCount,
+              })
+            )
+            .catch(() => {
+              // Badge count is a nice-to-have — still send the push without
+              // one rather than losing the alert entirely.
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: newOrder._id.toString() },
+              });
+            });
+        }
       });
     }
 
@@ -217,11 +232,24 @@ export const verifyPayment = async (req, res) => {
             payment: order.payment,
           });
         }
-        sendPushNotifications(shopOrder.owner?.expoPushTokens, {
-          title: "New order!",
-          body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
-          data: { type: "newOrder", orderId: order._id.toString() },
-        });
+        if (ownerId) {
+          Order.countDocuments({ shopOrders: { $elemMatch: { owner: ownerId, status: "pending" } } })
+            .then((pendingCount) =>
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: order._id.toString() },
+                badge: pendingCount,
+              })
+            )
+            .catch(() => {
+              sendPushNotifications(shopOrder.owner?.expoPushTokens, {
+                title: "New order!",
+                body: `₹${shopOrder.subtotal} · ${shopOrder.shopOrderItems.length} item${shopOrder.shopOrderItems.length === 1 ? "" : "s"}`,
+                data: { type: "newOrder", orderId: order._id.toString() },
+              });
+            });
+        }
       });
     }
 
@@ -332,74 +360,70 @@ export const updateOrderStatus = async (req, res) => {
       const candidates = availableBoys.map((b) => b._id);
 
       if (candidates.length == 0) {
-        await order.save();
-        return res.json({
-          message:
-            "Order Status Updated but there is not available delivery boy",
+        console.log("No available delivery boy found nearby — status still updates below.");
+      } else {
+        //! logic to create delivery Assignment
+        const deliveryAssignment = await DeliveryAssignment.create({
+          order: order._id,
+          shop: shopOrder.shop,
+          shopOrderId: shopOrder._id,
+          broadcastedTo: candidates,
+          status: "broadcasted",
         });
-      }
 
-      //! logic to create delivery Assignment
-      const deliveryAssignment = await DeliveryAssignment.create({
-        order: order._id,
-        shop: shopOrder.shop,
-        shopOrderId: shopOrder._id,
-        broadcastedTo: candidates,
-        status: "broadcasted",
-      });
+        //! to store the assignedTo in assignedDeliveryBoy
+        shopOrder.assignedDeliveryBoy = deliveryAssignment.assignedTo || null;
 
-      //! to store the assignedTo in assignedDeliveryBoy
-      shopOrder.assignedDeliveryBoy = deliveryAssignment.assignedTo || null;
+        shopOrder.assignment = deliveryAssignment._id;
 
-      shopOrder.assignment = deliveryAssignment._id;
+        //! set the payload of deliveryBoy
+        deliveryBoysPayload = availableBoys.map((b) => ({
+          id: b._id,
+          fullName: b.fullName,
+          longitude: b.location.coordinates?.[0],
+          latitude: b.location.coordinates?.[1],
+          mobile: b.mobile,
+        }));
 
-      //! set the payload of deliveryBoy
-      deliveryBoysPayload = availableBoys.map((b) => ({
-        id: b._id,
-        fullName: b.fullName,
-        longitude: b.location.coordinates?.[0],
-        latitude: b.location.coordinates?.[1],
-        mobile: b.mobile,
-      }));
-
-      await deliveryAssignment.populate("order");
-      await deliveryAssignment.populate("shop");
-      await deliveryAssignment.populate({
-        path: "order",
-        populate: { path: "user", select: "fullName mobile" },
-      });
-
-      //! create socket io to send the event , assignment ko send karne ke liye
-      const io = req.app.get("io");
-      if (io) {
-        availableBoys.forEach((boy) => {
-          const boyId = boy._id.toString();
-          if (boyId) {
-            io.to(boyId).emit("newAssignment", {
-              sendTo: boy._id,
-              assignmentId: deliveryAssignment._id,
-              orderId: deliveryAssignment.order._id,
-              shopName: deliveryAssignment.shop.name,
-              deliveryAddress: deliveryAssignment.order.deliveryAddress,
-              items: shopOrder?.shopOrderItems || [],
-              subtotal: shopOrder?.subtotal || 0,
-              paymentMethod: deliveryAssignment.order.paymentMethod,
-              createdAt: deliveryAssignment.createdAt,
-              userDetails: deliveryAssignment.order.user
-                ? {
-                    fullName: deliveryAssignment.order.user.fullName,
-                    mobile: deliveryAssignment.order.user.mobile,
-                  }
-                : null,
-              ownerDetails: deliveryAssignment.shop.owner
-                ? {
-                    fullName: deliveryAssignment.shop.owner.fullName,
-                    mobile: deliveryAssignment.shop.owner.mobile,
-                  }
-                : null,
-            });
-          }
+        await deliveryAssignment.populate("order");
+        await deliveryAssignment.populate("shop");
+        await deliveryAssignment.populate({
+          path: "order",
+          populate: { path: "user", select: "fullName mobile" },
         });
+
+        //! create socket io to send the event , assignment ko send karne ke liye
+        const assignmentIo = req.app.get("io");
+        if (assignmentIo) {
+          availableBoys.forEach((boy) => {
+            const boyId = boy._id.toString();
+            if (boyId) {
+              assignmentIo.to(boyId).emit("newAssignment", {
+                sendTo: boy._id,
+                assignmentId: deliveryAssignment._id,
+                orderId: deliveryAssignment.order._id,
+                shopName: deliveryAssignment.shop.name,
+                deliveryAddress: deliveryAssignment.order.deliveryAddress,
+                items: shopOrder?.shopOrderItems || [],
+                subtotal: shopOrder?.subtotal || 0,
+                paymentMethod: deliveryAssignment.order.paymentMethod,
+                createdAt: deliveryAssignment.createdAt,
+                userDetails: deliveryAssignment.order.user
+                  ? {
+                      fullName: deliveryAssignment.order.user.fullName,
+                      mobile: deliveryAssignment.order.user.mobile,
+                    }
+                  : null,
+                ownerDetails: deliveryAssignment.shop.owner
+                  ? {
+                      fullName: deliveryAssignment.shop.owner.fullName,
+                      mobile: deliveryAssignment.shop.owner.mobile,
+                    }
+                  : null,
+              });
+            }
+          });
+        }
       }
     }
 

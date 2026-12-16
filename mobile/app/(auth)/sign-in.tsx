@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, apiErrorMessage } from "../../lib/api";
 import { signInWithGoogle, GoogleSignInUnavailableError } from "../../lib/googleAuth";
 import { useAuthStore } from "../../store/auth";
-import { colors } from "../../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import GoogleButton from "../../components/GoogleButton";
 import OrDivider from "../../components/OrDivider";
 
@@ -143,25 +143,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xl + 4,
     backgroundColor: colors.bg,
   },
   skipButton: {
     position: "absolute",
-    right: 20,
+    right: spacing.lg + 4,
     width: 36,
     height: 36,
     borderRadius: 18,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
+    ...shadow.sm,
   },
   skipButtonText: { fontSize: 16, color: colors.muted, fontWeight: "700" },
   title: {
+    ...typography.display,
     fontSize: 34,
-    fontWeight: "800",
     color: colors.primary,
     textAlign: "center",
   },
@@ -169,31 +168,33 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.muted,
     textAlign: "center",
-    marginTop: 6,
-    marginBottom: 32,
+    marginTop: spacing.xs + 2,
+    marginBottom: spacing.xxxl,
   },
   input: {
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
     fontSize: 16,
-    marginBottom: 14,
+    marginBottom: spacing.md + 2,
+    ...shadow.sm,
   },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 15,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 3,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: spacing.sm,
+    ...shadow.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
   },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
   link: {
     color: colors.primary,
     textAlign: "center",
-    marginTop: 20,
+    marginTop: spacing.xl,
     fontSize: 14,
   },
 });

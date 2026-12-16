@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import LottieView from "lottie-react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { createAudioPlayer } from "expo-audio";
+import { playOrderSuccessSound } from "../lib/sound";
 import { colors } from "../lib/theme";
 
 // checkmark.json (the website's own animation) plays its cart-fills-ring
@@ -23,12 +23,9 @@ export default function OrderPlaced() {
   }, []);
 
   useEffect(() => {
-    // Fires once, right as the ring-fill animation starts — the Zomato-style
-    // confirmation chime. A missed/blocked sound is non-fatal, so this is
-    // fire-and-forget rather than something the screen waits on.
-    const player = createAudioPlayer(require("../assets/order-success.mp3"));
-    player.play();
-    return () => player.release();
+    // The player is preloaded at app startup (see _layout.tsx) specifically
+    // so this fires instantly instead of waiting on the file to decode.
+    playOrderSuccessSound();
   }, []);
 
   return (

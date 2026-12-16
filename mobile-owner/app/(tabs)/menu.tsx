@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, apiErrorMessage } from "../../lib/api";
-import { colors } from "../../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Item, Shop } from "../../types";
 
 export default function MenuTab() {
@@ -93,19 +93,28 @@ export default function MenuTab() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg, gap: 10, padding: 24 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg, gap: spacing.sm + 2, padding: spacing.xxl },
   header: {
-    paddingHorizontal: 16,
-    paddingBottom: 14,
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md + 2,
     backgroundColor: colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    ...shadow.sm,
   },
-  headerTitle: { fontSize: 24, fontWeight: "800", color: colors.text },
-  addButton: { backgroundColor: colors.primary, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 },
+  headerTitle: { ...typography.h1, color: colors.text },
+  addButton: {
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm + 1,
+    ...shadow.sm,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.25,
+  },
   addButtonText: { color: "#fff", fontWeight: "700", fontSize: 13 },
   emptyEmoji: { fontSize: 40 },
   emptyText: { fontSize: 15, color: colors.muted },
@@ -113,31 +122,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.sm + 2,
+    ...shadow.sm,
   },
-  itemImage: { width: 64, height: 64, borderRadius: 10, backgroundColor: colors.border },
+  itemImage: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: colors.border },
   itemName: { fontSize: 15, fontWeight: "700", color: colors.text },
   itemMeta: { fontSize: 11.5, color: colors.muted, marginTop: 2 },
   itemPrice: { fontSize: 13, fontWeight: "700", color: colors.text },
   itemDiscount: { fontSize: 11, fontWeight: "700", color: colors.success },
-  actions: { gap: 6 },
+  actions: { gap: spacing.xs + 2 },
   actionButton: {
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
   },
-  actionText: { color: colors.primary, fontSize: 12, fontWeight: "700" },
+  actionText: { color: colors.primaryDark, fontSize: 12, fontWeight: "700" },
   deleteButton: {
-    borderWidth: 1,
-    borderColor: colors.danger,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: colors.dangerLight,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 2,
   },
   deleteText: { color: colors.danger, fontSize: 12, fontWeight: "700" },
 });

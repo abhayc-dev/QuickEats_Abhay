@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, apiErrorMessage } from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
-import { colors } from "../../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Shop } from "../../types";
 
 export default function ShopTab() {
@@ -56,7 +56,9 @@ export default function ShopTab() {
 
       {shop && (
         <>
-          <Image source={{ uri: shop.image }} style={styles.banner} contentFit="cover" />
+          <View style={styles.bannerWrap}>
+            <Image source={{ uri: shop.image }} style={styles.banner} contentFit="cover" />
+          </View>
           <View style={styles.card}>
             <Text style={styles.shopName}>{shop.name}</Text>
             <Text style={styles.shopAddress}>
@@ -66,9 +68,16 @@ export default function ShopTab() {
             <View style={styles.statusRow}>
               <View>
                 <Text style={styles.statusLabel}>Accepting orders</Text>
-                <Text style={[styles.statusValue, { color: shop.isOpen ? colors.success : colors.danger }]}>
-                  {shop.isOpen ? "Open" : "Closed"}
-                </Text>
+                <View
+                  style={[
+                    styles.statusPill,
+                    { backgroundColor: shop.isOpen ? colors.successLight : colors.dangerLight },
+                  ]}
+                >
+                  <Text style={[styles.statusValue, { color: shop.isOpen ? colors.success : colors.danger }]}>
+                    {shop.isOpen ? "Open" : "Closed"}
+                  </Text>
+                </View>
               </View>
               <Switch
                 value={shop.isOpen}
@@ -103,55 +112,61 @@ export default function ShopTab() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg },
-  header: { paddingHorizontal: 16, paddingBottom: 14, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headerTitle: { fontSize: 24, fontWeight: "800", color: colors.text },
+  header: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md + 2,
+    backgroundColor: colors.card,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+    ...shadow.sm,
+  },
+  headerTitle: { ...typography.h1, color: colors.text },
+  bannerWrap: { marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: radius.xl, overflow: "hidden", ...shadow.md },
   banner: { width: "100%", height: 150, backgroundColor: colors.border },
   card: {
-    margin: 16,
+    margin: spacing.lg,
     marginBottom: 0,
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    ...shadow.sm,
   },
-  shopName: { fontSize: 18, fontWeight: "800", color: colors.text },
-  shopAddress: { fontSize: 13, color: colors.muted, marginTop: 4 },
+  shopName: { ...typography.h2, fontSize: 18, color: colors.text },
+  shopAddress: { fontSize: 13, color: colors.muted, marginTop: spacing.xs },
   statusRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 16,
-    paddingTop: 16,
+    marginTop: spacing.lg,
+    paddingTop: spacing.lg,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  statusLabel: { fontSize: 13, color: colors.muted },
-  statusValue: { fontSize: 16, fontWeight: "800", marginTop: 2 },
+  statusLabel: { fontSize: 13, color: colors.muted, marginBottom: spacing.xs + 2 },
+  statusPill: { alignSelf: "flex-start", borderRadius: radius.pill, paddingHorizontal: spacing.sm + 2, paddingVertical: 3 },
+  statusValue: { fontSize: 14, fontWeight: "800" },
   menuRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     backgroundColor: colors.card,
-    marginHorizontal: 16,
-    marginTop: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 3,
+    borderRadius: radius.lg,
+    ...shadow.sm,
   },
   menuRowText: { fontSize: 15, fontWeight: "600", color: colors.text },
   chevron: { fontSize: 20, color: colors.muted },
   ownerLabel: { fontSize: 12, color: colors.muted },
-  ownerName: { fontSize: 16, fontWeight: "700", color: colors.text, marginTop: 2 },
-  ownerEmail: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  ownerName: { fontSize: 16, fontWeight: "700", color: colors.text, marginTop: spacing.xs / 2 },
+  ownerEmail: { fontSize: 13, color: colors.muted, marginTop: spacing.xs / 2 },
   signOutButton: {
-    margin: 16,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    borderRadius: 12,
-    paddingVertical: 14,
+    margin: spacing.lg,
+    backgroundColor: colors.dangerLight,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 2,
     alignItems: "center",
   },
   signOutText: { color: colors.danger, fontWeight: "700" },

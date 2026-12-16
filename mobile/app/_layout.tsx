@@ -3,6 +3,7 @@ import { View, Image } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import { setAudioModeAsync } from "expo-audio";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,7 +11,17 @@ import { useAuthStore } from "../store/auth";
 import { useCartStore } from "../store/cart";
 import { useLocationStore } from "../store/location";
 import { getSocket, disconnectSocket } from "../lib/socket";
-import type { Order, ShopOrderStatus } from "../types";
+import { getOrderSuccessPlayer } from "../lib/sound";
+import type { Order, Shop, ShopOrderStatus } from "../types";
+
+// Without this, the order-placed chime stays silent on an iPhone with the
+// physical ring switch set to silent — iOS mutes app audio by default
+// unless the session explicitly opts out.
+setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix" });
+// Preloaded here (not on the order-placed screen itself) so the file is
+// already decoded by the time an order is actually placed, instead of
+// introducing a load delay right when the sound is most expected.
+getOrderSuccessPlayer();
 
 // Keep the native splash (configured in app.json, same logo) up until we
 // explicitly hide it below, so there's no blank/spinner flash between the
@@ -52,6 +63,17 @@ function patchOrderStatus(orderId: string, shopId: string, status: ShopOrderStat
           }
         : o
     );
+  });
+}
+
+// The Home shop list and the shop-detail screen both read from this same
+// per-city cache (shop/[id].tsx finds the shop by id out of the list
+// rather than fetching its own query) — patching it here is enough to
+// update both at once, for whichever city key happens to be cached.
+function patchShopStatus(shopId: string, isOpen: boolean) {
+  queryClient.setQueriesData<Shop[]>({ queryKey: ["shops"] }, (old) => {
+    if (!old) return old;
+    return old.map((shop) => (shop._id === shopId ? { ...shop, isOpen } : shop));
   });
 }
 
@@ -119,16 +141,23 @@ export default function RootLayout() {
       shopId: string;
       status: ShopOrderStatus;
     }) => patchOrderStatus(orderId, shopId, status);
+    // Backend broadcasts this to every connected socket (not a per-user
+    // room) whenever an owner flips their shop's Accepting Orders toggle —
+    // already wired up on the web frontend, just never on mobile until now.
+    const onShopStatusUpdate = ({ shopId, isOpen }: { shopId: string; isOpen: boolean }) =>
+      patchShopStatus(shopId, isOpen);
 
     socket.on("connect", onConnect);
     socket.on("update-status", onStatusUpdate);
     socket.on("orderDelivered", onStatusUpdate);
+    socket.on("shopStatusUpdate", onShopStatusUpdate);
     socket.connect();
 
     return () => {
       socket.off("connect", onConnect);
       socket.off("update-status", onStatusUpdate);
       socket.off("orderDelivered", onStatusUpdate);
+      socket.off("shopStatusUpdate", onShopStatusUpdate);
     };
   }, [user?._id]);
 
@@ -149,7 +178,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false }} initialRouteName="index">
+          <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />

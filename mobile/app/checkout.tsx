@@ -15,7 +15,7 @@ import { api, apiErrorMessage } from "../lib/api";
 import { useCartStore } from "../store/cart";
 import { useLocationStore } from "../store/location";
 import { useAuthStore } from "../store/auth";
-import { colors } from "../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../lib/theme";
 import type { Order } from "../types";
 
 type PaymentMethod = "cod" | "online";
@@ -136,15 +136,25 @@ export default function Checkout() {
         style={[styles.paymentOption, paymentMethod === "cod" && styles.paymentOptionActive]}
         onPress={() => setPaymentMethod("cod")}
       >
-        <Text style={styles.paymentTitle}>Cash on Delivery</Text>
-        <Text style={styles.paymentSubtitle}>Pay when your order arrives</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.paymentTitle}>Cash on Delivery</Text>
+          <Text style={styles.paymentSubtitle}>Pay when your order arrives</Text>
+        </View>
+        <View style={[styles.radio, paymentMethod === "cod" && styles.radioActive]}>
+          {paymentMethod === "cod" && <View style={styles.radioDot} />}
+        </View>
       </Pressable>
       <Pressable
         style={[styles.paymentOption, paymentMethod === "online" && styles.paymentOptionActive]}
         onPress={() => setPaymentMethod("online")}
       >
-        <Text style={styles.paymentTitle}>Pay Online (Razorpay)</Text>
-        <Text style={styles.paymentSubtitle}>Coming soon in this preview build</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.paymentTitle}>Pay Online (Razorpay)</Text>
+          <Text style={styles.paymentSubtitle}>Coming soon in this preview build</Text>
+        </View>
+        <View style={[styles.radio, paymentMethod === "online" && styles.radioActive]}>
+          {paymentMethod === "online" && <View style={styles.radioDot} />}
+        </View>
       </Pressable>
 
       <Text style={styles.section}>Order Summary</Text>
@@ -176,55 +186,70 @@ export default function Checkout() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  section: { fontSize: 16, fontWeight: "800", color: colors.text, marginTop: 20, marginBottom: 10 },
+  section: { ...typography.label, textTransform: "uppercase", color: colors.muted, marginTop: spacing.xl, marginBottom: spacing.sm },
   addressInput: {
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 14,
-    minHeight: 70,
+    borderRadius: radius.lg,
+    padding: spacing.md + 2,
+    minHeight: 72,
     textAlignVertical: "top",
     fontSize: 15,
+    color: colors.text,
+    ...shadow.sm,
   },
   locateButton: {
-    marginTop: 10,
-    borderWidth: 1,
+    marginTop: spacing.sm,
+    borderWidth: 1.5,
     borderColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 12,
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
     alignItems: "center",
   },
-  locateButtonText: { color: colors.primary, fontWeight: "700" },
+  locateButtonText: { color: colors.primaryDark, fontWeight: "700" },
   paymentOption: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
+    borderRadius: radius.lg,
+    padding: spacing.md + 2,
+    marginBottom: spacing.sm,
+    ...shadow.sm,
   },
-  paymentOptionActive: { borderColor: colors.primary, borderWidth: 2 },
+  paymentOptionActive: { backgroundColor: colors.primaryLight },
   paymentTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
   paymentSubtitle: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  radioActive: { borderColor: colors.primary },
+  radioDot: { width: 11, height: 11, borderRadius: radius.pill, backgroundColor: colors.primary },
   summaryCard: {
     backgroundColor: colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
+    borderRadius: radius.lg,
+    padding: spacing.md + 2,
+    ...shadow.sm,
   },
-  summaryRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 8 },
+  summaryRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.sm },
   summaryItem: { fontSize: 13, color: colors.text },
-  summaryTotalRow: { marginTop: 4, marginBottom: 0, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
+  summaryTotalRow: { marginTop: spacing.xs, marginBottom: 0, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
   summaryTotalLabel: { fontSize: 15, fontWeight: "800", color: colors.text },
   summaryTotalValue: { fontSize: 15, fontWeight: "800", color: colors.text },
   placeButton: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 16,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.lg,
     alignItems: "center",
-    marginTop: 24,
+    marginTop: spacing.xxl,
+    ...shadow.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
   },
   placeButtonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 });

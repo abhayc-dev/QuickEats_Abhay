@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { colors } from "../lib/theme";
+import { colors, radius, shadow, spacing } from "../lib/theme";
 import { CATEGORIES, type Category, type Item } from "../types";
 
 export interface ItemFormValues {
@@ -173,13 +173,13 @@ export default function ItemForm({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
-  imagePicker: { marginBottom: 20 },
-  imagePreview: { width: "100%", height: 180, borderRadius: 14, backgroundColor: colors.border },
+  imagePicker: { marginBottom: spacing.xl },
+  imagePreview: { width: "100%", height: 180, borderRadius: radius.lg, backgroundColor: colors.border },
   imagePlaceholder: {
     width: "100%",
     height: 180,
-    borderRadius: 14,
-    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceMuted,
     borderWidth: 1.5,
     borderColor: colors.border,
     borderStyle: "dashed",
@@ -187,39 +187,39 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   imagePlaceholderText: { color: colors.muted, fontSize: 14, fontWeight: "600" },
-  label: { fontSize: 13, fontWeight: "700", color: colors.text, marginBottom: 6, marginTop: 4 },
+  label: { fontSize: 13, fontWeight: "700", color: colors.text, marginBottom: spacing.xs + 2, marginTop: spacing.xs },
   input: {
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 13,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 1,
     fontSize: 15,
-    marginBottom: 14,
+    marginBottom: spacing.md + 2,
     color: colors.text,
+    ...shadow.sm,
   },
   descInput: { minHeight: 60, textAlignVertical: "top" },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md + 2 },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipActiveGreen: { backgroundColor: colors.success, borderColor: colors.success },
-  chipActiveRed: { backgroundColor: colors.danger, borderColor: colors.danger },
+  chipActive: { backgroundColor: colors.primary },
+  chipActiveGreen: { backgroundColor: colors.success },
+  chipActiveRed: { backgroundColor: colors.danger },
   chipText: { fontSize: 13, fontWeight: "600", color: colors.text },
   chipTextActive: { color: "#fff", fontWeight: "700" },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 16,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.lg,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: spacing.sm,
+    ...shadow.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
   },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 });
