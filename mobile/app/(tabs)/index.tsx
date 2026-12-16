@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -13,10 +13,12 @@ import {
   RefreshControl,
   ScrollView,
   Animated,
+  Dimensions,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from "react-native";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,6 +28,11 @@ import { useLocationStore } from "../../store/location";
 import { useAuthStore } from "../../store/auth";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Item, Shop } from "../../types";
+
+const SCREEN_WIDTH = Dimensions.get("window").width;
+const HERO_PEEK = 28;
+const HERO_CARD_WIDTH = SCREEN_WIDTH - spacing.lg * 2 - HERO_PEEK;
+const HERO_CARD_SPACING = spacing.md;
 
 function greeting() {
   const hour = new Date().getHours();
@@ -131,6 +138,16 @@ export default function Home() {
       for (const item of shop.items) set.add(item.category);
     }
     return ["All", ...Array.from(set).sort()];
+  }, [shopsQuery.data]);
+
+  // Featured carousel always shows the city's best open restaurants,
+  // independent of whatever search/category/veg filters are active below —
+  // it's a discovery shelf, not a filtered result.
+  const heroShops = useMemo(() => {
+    const shops = (shopsQuery.data ?? []).filter((s) => s.isOpen);
+    return [...shops]
+      .sort((a, b) => (shopRating(b) ?? 0) - (shopRating(a) ?? 0))
+      .slice(0, 5);
   }, [shopsQuery.data]);
 
   // One representative photo per category, pulled straight from a real menu
@@ -391,12 +408,15 @@ export default function Home() {
             <RefreshControl refreshing={manualRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
           ListHeaderComponent={
-            !!filteredShops.length ? (
-              <Text style={styles.sectionTitle}>
-                {filteredShops.length} restaurant{filteredShops.length === 1 ? "" : "s"}
-                {hasActiveFilters ? " matching" : ` in ${city}`}
-              </Text>
-            ) : undefined
+            <>
+              {!hasActiveFilters && !!heroShops.length && <HeroCarousel shops={heroShops} />}
+              {!!filteredShops.length && (
+                <Text style={styles.sectionTitle}>
+                  {filteredShops.length} restaurant{filteredShops.length === 1 ? "" : "s"}
+                  {hasActiveFilters ? " matching" : ` in ${city}`}
+                </Text>
+              )}
+            </>
           }
           renderItem={({ item }) => <ShopCard shop={item} />}
           ListFooterComponent={
@@ -462,6 +482,87 @@ export default function Home() {
           </Pressable>
         </View>
       </Modal>
+    </View>
+  );
+}
+
+function HeroCarousel({ shops }: { shops: Shop[] }) {
+  const listRef = useRef<FlatList<Shop>>(null);
+  const indexRef = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const step = HERO_CARD_WIDTH + HERO_CARD_SPACING;
+
+  useEffect(() => {
+    indexRef.current = 0;
+    setActiveIndex(0);
+    if (shops.length < 2) return;
+    const id = setInterval(() => {
+      const next = (indexRef.current + 1) % shops.length;
+      indexRef.current = next;
+      listRef.current?.scrollToOffset({ offset: next * step, animated: true });
+      setActiveIndex(next);
+    }, 4500);
+    return () => clearInterval(id);
+  }, [shops, step]);
+
+  return (
+    <View style={styles.heroWrap}>
+      <FlatList
+        ref={listRef}
+        data={shops}
+        horizontal
+        keyExtractor={(s) => s._id}
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={step}
+        decelerationRate="fast"
+        contentContainerStyle={{ gap: HERO_CARD_SPACING }}
+        onMomentumScrollEnd={(e) => {
+          const idx = Math.round(e.nativeEvent.contentOffset.x / step);
+          indexRef.current = idx;
+          setActiveIndex(idx);
+        }}
+        renderItem={({ item: shop }) => {
+          const rating = shopRating(shop);
+          const shopCats = shopCategories(shop);
+          return (
+            <Pressable
+              style={({ pressed }) => [styles.heroCard, pressed && styles.cardPressed]}
+              onPress={() => router.push(`/shop/${shop._id}`)}
+            >
+              <Image source={{ uri: shop.image }} style={styles.heroImage} contentFit="cover" />
+              <LinearGradient
+                colors={["transparent", "rgba(10,8,6,0.85)"]}
+                style={styles.heroGradient}
+              />
+              <View style={styles.heroBadge}>
+                <Text style={styles.heroBadgeText}>FEATURED</Text>
+              </View>
+              <View style={styles.heroContent}>
+                <Text style={styles.heroTitle} numberOfLines={1}>{shop.name}</Text>
+                <View style={styles.heroMetaRow}>
+                  {rating !== null && (
+                    <View style={styles.heroRatingPill}>
+                      <Text style={styles.heroRatingPillText}>★ {rating}</Text>
+                    </View>
+                  )}
+                  {!!shopCats.length && (
+                    <Text style={styles.heroSubtitle} numberOfLines={1}>
+                      {shopCats.join(" • ")}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
+      {shops.length > 1 && (
+        <View style={styles.heroDots}>
+          {shops.map((s, i) => (
+            <View key={s._id} style={[styles.heroDot, i === activeIndex && styles.heroDotActive]} />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -638,6 +739,41 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     marginBottom: spacing.md,
   },
+  heroWrap: { marginBottom: spacing.xl },
+  heroCard: {
+    width: HERO_CARD_WIDTH,
+    height: 190,
+    borderRadius: radius.xl,
+    overflow: "hidden",
+    backgroundColor: colors.border,
+    ...shadow.md,
+  },
+  heroImage: { width: "100%", height: "100%" },
+  heroGradient: { position: "absolute", left: 0, right: 0, bottom: 0, height: "70%" },
+  heroBadge: {
+    position: "absolute",
+    top: spacing.md,
+    left: spacing.md,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.sm,
+  },
+  heroBadgeText: { ...typography.label, color: colors.primaryDark },
+  heroContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: spacing.lg },
+  heroTitle: { ...typography.h1, color: "#fff" },
+  heroMetaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs + 2 },
+  heroRatingPill: {
+    backgroundColor: "rgba(255,255,255,0.18)",
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.sm,
+  },
+  heroRatingPillText: { color: "#fff", fontSize: 12.5, fontWeight: "800" },
+  heroSubtitle: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontWeight: "500", flexShrink: 1 },
+  heroDots: { flexDirection: "row", justifyContent: "center", gap: spacing.xs, marginTop: spacing.md },
+  heroDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.border },
+  heroDotActive: { width: 18, backgroundColor: colors.primary },
   empty: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xxl, gap: spacing.sm },
   emptyEmoji: { fontSize: 44, marginBottom: spacing.xs },
   emptyTitle: { ...typography.h1, color: colors.text },
