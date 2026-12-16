@@ -396,7 +396,7 @@ export default function Home() {
                 {filteredShops.length} restaurant{filteredShops.length === 1 ? "" : "s"}
                 {hasActiveFilters ? " matching" : ` in ${city}`}
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item }) => <ShopCard shop={item} />}
           ListFooterComponent={
@@ -411,7 +411,7 @@ export default function Home() {
                   ))}
                 </View>
               </View>
-            ) : null
+            ) : undefined
           }
         />
       )}

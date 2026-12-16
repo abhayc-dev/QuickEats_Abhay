@@ -143,7 +143,7 @@ export default function OrdersTab() {
               <Text style={styles.resultsCount}>
                 {filteredOrders.length} order{filteredOrders.length === 1 ? "" : "s"} matching
               </Text>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item: order }) => {
             const so = order.shopOrders;

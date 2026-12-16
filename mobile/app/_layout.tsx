@@ -3,6 +3,7 @@ import { View, Image } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
+import { setAudioModeAsync } from "expo-audio";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,7 +11,17 @@ import { useAuthStore } from "../store/auth";
 import { useCartStore } from "../store/cart";
 import { useLocationStore } from "../store/location";
 import { getSocket, disconnectSocket } from "../lib/socket";
+import { getOrderSuccessPlayer } from "../lib/sound";
 import type { Order, ShopOrderStatus } from "../types";
+
+// Without this, the order-placed chime stays silent on an iPhone with the
+// physical ring switch set to silent — iOS mutes app audio by default
+// unless the session explicitly opts out.
+setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix" });
+// Preloaded here (not on the order-placed screen itself) so the file is
+// already decoded by the time an order is actually placed, instead of
+// introducing a load delay right when the sound is most expected.
+getOrderSuccessPlayer();
 
 // Keep the native splash (configured in app.json, same logo) up until we
 // explicitly hide it below, so there's no blank/spinner flash between the
@@ -149,7 +160,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false }} initialRouteName="index">
+          <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />

@@ -16,7 +16,7 @@ function chunk(array, size) {
 // Never let a push failure break the caller's request (placing an order
 // must still succeed even if Expo's push service is down or a token is
 // stale) — errors are logged and swallowed.
-export async function sendPushNotifications(tokens, { title, body, data }) {
+export async function sendPushNotifications(tokens, { title, body, data, badge }) {
   const validTokens = (tokens || []).filter(
     (t) => typeof t === "string" && t.startsWith("ExponentPushToken")
   );
@@ -30,6 +30,11 @@ export async function sendPushNotifications(tokens, { title, body, data }) {
     sound: "default",
     priority: "high",
     channelId: "orders",
+    // Sets the home-screen app icon's number (like an unread-message
+    // badge) directly from the push payload — the only way to do this
+    // while the app is fully closed, since no client JS is running to set
+    // it locally in that case.
+    ...(badge !== undefined ? { badge } : {}),
   }));
 
   try {
