@@ -15,7 +15,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useLocationStore } from "../../store/location";
 import { useCartStore } from "../../store/cart";
-import { colors } from "../../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Item, Shop } from "../../types";
 
 function shopRating(shop: Shop) {
@@ -76,10 +76,10 @@ export default function ShopDetail() {
             <View>
               <Image source={{ uri: shop.image }} style={styles.banner} contentFit="cover" />
               <LinearGradient
-                colors={["transparent", "rgba(0,0,0,0.75)"]}
+                colors={["transparent", "rgba(0,0,0,0.8)"]}
                 style={styles.bannerGradient}
               />
-              <View style={[styles.bannerContent, { paddingBottom: 16 }]}>
+              <View style={[styles.bannerContent, { paddingBottom: radius.xl + spacing.md }]}>
                 <Text style={styles.name}>{shop.name}</Text>
                 <View style={styles.bannerMetaRow}>
                   {rating && (
@@ -87,6 +87,7 @@ export default function ShopDetail() {
                       <Text style={styles.ratingPillText}>★ {rating.avg}</Text>
                     </View>
                   )}
+                  <View style={[styles.statusDot, { backgroundColor: shop.isOpen ? "#5FD68A" : "#FF6B6B" }]} />
                   <Text
                     style={[
                       styles.statusText,
@@ -104,23 +105,25 @@ export default function ShopDetail() {
               {rating && (
                 <Text style={styles.reviewCount}>{rating.totalReviews} ratings</Text>
               )}
-            </View>
 
-            <FlatList
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              data={categories}
-              keyExtractor={(c) => c}
-              contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 12 }}
-              renderItem={({ item: c }) => (
-                <Pressable
-                  style={[styles.chip, category === c && styles.chipActive]}
-                  onPress={() => setCategory(c)}
-                >
-                  <Text style={[styles.chipText, category === c && styles.chipTextActive]}>{c}</Text>
-                </Pressable>
-              )}
-            />
+              <FlatList
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                data={categories}
+                keyExtractor={(c) => c}
+                contentContainerStyle={{ gap: spacing.sm, paddingTop: spacing.md }}
+                style={{ marginHorizontal: -spacing.lg, paddingHorizontal: spacing.lg }}
+                renderItem={({ item: c }) => (
+                  <Pressable
+                    style={[styles.chip, category === c && styles.chipActive]}
+                    onPress={() => setCategory(c)}
+                  >
+                    <Text style={[styles.chipText, category === c && styles.chipTextActive]}>{c}</Text>
+                  </Pressable>
+                )}
+              />
+            </View>
+            <View style={{ height: spacing.lg }} />
           </>
         }
         renderItem={({ item }) => (
@@ -255,61 +258,56 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
   banner: { width: "100%", height: 240, backgroundColor: colors.border },
-  bannerGradient: { position: "absolute", left: 0, right: 0, bottom: 0, height: 130 },
-  bannerContent: { position: "absolute", left: 16, right: 16, bottom: 0 },
-  name: { fontSize: 23, fontWeight: "800", color: "#fff" },
-  bannerMetaRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
+  bannerGradient: { position: "absolute", left: 0, right: 0, bottom: 0, height: 140 },
+  bannerContent: { position: "absolute", left: spacing.lg, right: spacing.lg, bottom: 0 },
+  name: { ...typography.display, fontSize: 24, color: "#fff" },
+  bannerMetaRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
   ratingPill: {
     backgroundColor: colors.success,
-    paddingHorizontal: 8,
+    paddingHorizontal: spacing.sm,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: radius.sm,
   },
   ratingPillText: { color: "#fff", fontSize: 12.5, fontWeight: "800" },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
   statusText: { fontSize: 13, fontWeight: "700" },
   backButton: {
     position: "absolute",
-    left: 16,
+    left: spacing.lg,
     width: 38,
     height: 38,
-    borderRadius: 19,
+    borderRadius: radius.pill,
     backgroundColor: "rgba(0,0,0,0.45)",
     alignItems: "center",
     justifyContent: "center",
   },
   backButtonText: { color: "#fff", fontSize: 20, fontWeight: "700", marginTop: -2 },
   info: {
-    padding: 16,
-    paddingBottom: 4,
+    padding: spacing.lg,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    marginTop: -radius.xl,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    ...shadow.md,
   },
   address: { fontSize: 13, color: colors.muted },
-  reviewCount: { fontSize: 12, color: colors.muted, marginTop: 6 },
+  reviewCount: { fontSize: 12, color: colors.muted, marginTop: spacing.sm },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
   },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 13, color: colors.text },
+  chipActive: { backgroundColor: colors.primary },
+  chipText: { fontSize: 13, color: colors.text, fontWeight: "600" },
   chipTextActive: { color: "#fff", fontWeight: "700" },
   row: {
     flexDirection: "row",
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    shadowColor: "#000",
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    ...shadow.sm,
   },
   foodTypeDot: {
     width: 14,
@@ -326,52 +324,52 @@ const styles = StyleSheet.create({
   itemPrice: { fontSize: 14, fontWeight: "700", color: colors.text },
   itemOldPrice: { fontSize: 12, color: colors.muted, textDecorationLine: "line-through" },
   discountBadge: {
-    backgroundColor: "#FFF1EC",
-    paddingHorizontal: 6,
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.xs + 2,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: radius.sm - 2,
   },
   discountBadgeText: { fontSize: 10.5, fontWeight: "800", color: colors.primaryDark },
-  itemDesc: { fontSize: 12, color: colors.muted, marginTop: 4 },
-  itemImage: { width: 96, height: 80, borderRadius: 10, backgroundColor: colors.border },
+  itemDesc: { fontSize: 12, color: colors.muted, marginTop: spacing.xs },
+  itemImage: { width: 96, height: 80, borderRadius: radius.md, backgroundColor: colors.border },
   addButton: {
     marginTop: -14,
     backgroundColor: colors.card,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    ...shadow.sm,
   },
-  addButtonDisabled: { borderColor: colors.border, opacity: 0.5 },
+  addButtonDisabled: { borderColor: colors.border, opacity: 0.5, shadowOpacity: 0 },
   addButtonText: { color: colors.primary, fontWeight: "800", fontSize: 13 },
   stepper: {
     marginTop: -14,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingHorizontal: 6,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.xs + 2,
+    ...shadow.sm,
   },
-  stepperButton: { paddingHorizontal: 8, paddingVertical: 8 },
+  stepperButton: { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   stepperText: { color: "#fff", fontSize: 16, fontWeight: "800" },
   stepperCount: { color: "#fff", fontWeight: "800", minWidth: 16, textAlign: "center" },
   cartBar: {
     position: "absolute",
-    bottom: 16,
-    left: 16,
-    right: 16,
+    bottom: spacing.lg,
+    left: spacing.lg,
+    right: spacing.lg,
     backgroundColor: colors.primary,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 2,
+    paddingHorizontal: spacing.xl,
     flexDirection: "row",
     justifyContent: "space-between",
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    ...shadow.lg,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.35,
   },
   cartBarText: { color: "#fff", fontWeight: "700" },
 });
