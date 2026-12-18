@@ -130,6 +130,9 @@ export default function SignIn() {
           style={styles.eyeButton}
           onPress={() => setShowPassword((s) => !s)}
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+          accessibilityState={{ expanded: showPassword }}
         >
           <EyeIcon open={showPassword} color={colors.muted} />
         </Pressable>
