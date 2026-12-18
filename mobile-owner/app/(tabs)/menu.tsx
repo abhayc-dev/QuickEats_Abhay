@@ -68,8 +68,17 @@ export default function MenuTab() {
                 <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
                 <Text style={styles.itemMeta}>{item.category} · {item.foodType === "veg" ? "Veg" : "Non-veg"}</Text>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 }}>
-                  <Text style={styles.itemPrice}>₹{item.price}</Text>
-                  {item.discount > 0 && <Text style={styles.itemDiscount}>{item.discount}% off</Text>}
+                  {item.discount > 0 ? (
+                    <>
+                      <Text style={styles.itemPrice}>
+                        ₹{Math.round(item.price - (item.price * item.discount) / 100)}
+                      </Text>
+                      <Text style={styles.itemOldPrice}>₹{item.price}</Text>
+                      <Text style={styles.itemDiscount}>{item.discount}% off</Text>
+                    </>
+                  ) : (
+                    <Text style={styles.itemPrice}>₹{item.price}</Text>
+                  )}
                 </View>
               </View>
               <View style={styles.actions}>
@@ -130,6 +139,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 15, fontWeight: "700", color: colors.text },
   itemMeta: { fontSize: 11.5, color: colors.muted, marginTop: 2 },
   itemPrice: { fontSize: 13, fontWeight: "700", color: colors.text },
+  itemOldPrice: { fontSize: 11.5, color: colors.muted, textDecorationLine: "line-through" },
   itemDiscount: { fontSize: 11, fontWeight: "700", color: colors.success },
   actions: { gap: spacing.xs + 2 },
   actionButton: {

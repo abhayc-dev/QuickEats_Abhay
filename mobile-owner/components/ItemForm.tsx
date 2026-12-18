@@ -44,6 +44,16 @@ export default function ItemForm({
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Live preview of what the customer app will actually show, so it's
+  // obvious at a glance that "price" is the original/compare price and the
+  // discount is applied on top of it, not the other way round.
+  const priceNum = Number(price);
+  const discountNum = Number(discount || "0");
+  const finalPrice =
+    price && !isNaN(priceNum) && priceNum > 0 && !isNaN(discountNum) && discountNum > 0
+      ? Math.round(priceNum - (priceNum * discountNum) / 100)
+      : null;
+
   const pickImage = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== "granted") {
@@ -164,6 +174,18 @@ export default function ItemForm({
         </View>
       </View>
 
+      {finalPrice !== null && (
+        <View style={styles.pricePreview}>
+          <Text style={styles.pricePreviewText}>
+            Customers will see <Text style={styles.pricePreviewFinal}>₹{finalPrice}</Text>
+            {"  "}
+            <Text style={styles.pricePreviewOriginal}>₹{Number(price)}</Text>
+            {"  "}
+            <Text style={styles.pricePreviewPercent}>{discount || 0}% OFF</Text>
+          </Text>
+        </View>
+      )}
+
       <Pressable style={styles.button} onPress={handleSubmit} disabled={saving}>
         {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{submitLabel}</Text>}
       </Pressable>
@@ -199,6 +221,18 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   descInput: { minHeight: 60, textAlignVertical: "top" },
+  pricePreview: {
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    marginTop: -4,
+    marginBottom: spacing.md + 2,
+  },
+  pricePreviewText: { fontSize: 13, color: colors.text },
+  pricePreviewFinal: { fontWeight: "800", color: colors.primaryDark, fontSize: 15 },
+  pricePreviewOriginal: { color: colors.muted, textDecorationLine: "line-through" },
+  pricePreviewPercent: { fontWeight: "700", color: colors.success },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginBottom: spacing.md + 2 },
   chip: {
     paddingHorizontal: spacing.md + 2,
