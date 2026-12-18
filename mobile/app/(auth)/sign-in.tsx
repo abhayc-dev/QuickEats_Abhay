@@ -10,15 +10,16 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
+import { Image } from "expo-image";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, apiErrorMessage } from "../../lib/api";
 import { signInWithGoogle, GoogleSignInUnavailableError } from "../../lib/googleAuth";
 import { useAuthStore } from "../../store/auth";
-import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
+import { colors, radius, shadow, spacing } from "../../lib/theme";
 import GoogleButton from "../../components/GoogleButton";
 import OrDivider from "../../components/OrDivider";
-import GroviaLogo from "../../components/GroviaLogo";
+import EyeIcon from "../../components/EyeIcon";
 
 export default function SignIn() {
   const signIn = useAuthStore((s) => s.signIn);
@@ -26,6 +27,7 @@ export default function SignIn() {
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
@@ -99,10 +101,11 @@ export default function SignIn() {
         <Text style={styles.skipButtonText}>✕</Text>
       </Pressable>
 
-      <View style={styles.logoWrap}>
-        <GroviaLogo size={88} showWordmark={false} />
-      </View>
-      <Text style={styles.title}>Grovia</Text>
+      <Image
+        source={require("../../assets/images/grovia-logo-stacked.png")}
+        style={styles.logoImage}
+        contentFit="contain"
+      />
       <Text style={styles.subtitle}>
         {redirect ? "Sign in to complete your order" : "Sign in to order groceries"}
       </Text>
@@ -115,13 +118,22 @@ export default function SignIn() {
         value={email}
         onChangeText={setEmail}
       />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+      <View style={styles.passwordRow}>
+        <TextInput
+          style={styles.passwordInput}
+          placeholder="Password"
+          secureTextEntry={!showPassword}
+          value={password}
+          onChangeText={setPassword}
+        />
+        <Pressable
+          style={styles.eyeButton}
+          onPress={() => setShowPassword((s) => !s)}
+          hitSlop={8}
+        >
+          <EyeIcon open={showPassword} color={colors.muted} />
+        </Pressable>
+      </View>
 
       <Pressable style={styles.button} onPress={onSubmit} disabled={loading}>
         {loading ? (
@@ -162,22 +174,11 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   skipButtonText: { fontSize: 16, color: colors.muted, fontWeight: "700" },
-  logoWrap: {
+  logoImage: {
     alignSelf: "center",
-    width: 112,
-    height: 112,
-    borderRadius: radius.xl,
-    backgroundColor: colors.card,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.md + 2,
-    ...shadow.md,
-  },
-  title: {
-    ...typography.display,
-    fontSize: 34,
-    color: colors.primary,
-    textAlign: "center",
+    width: 160,
+    aspectRatio: 969 / 1342,
+    marginBottom: spacing.sm,
   },
   subtitle: {
     fontSize: 15,
@@ -195,6 +196,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md + 2,
     ...shadow.sm,
   },
+  passwordRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    marginBottom: spacing.md + 2,
+    ...shadow.sm,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
+    fontSize: 16,
+    color: colors.text,
+  },
+  eyeButton: { paddingHorizontal: spacing.lg },
   button: {
     backgroundColor: colors.primary,
     borderRadius: radius.lg,
