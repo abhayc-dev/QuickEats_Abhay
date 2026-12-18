@@ -15,11 +15,13 @@ import { api, apiErrorMessage } from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
 import { Image } from "expo-image";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
+import EyeIcon from "../../components/EyeIcon";
 
 export default function SignIn() {
   const signIn = useAuthStore((s) => s.signIn);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const onSubmit = async () => {
@@ -70,13 +72,25 @@ export default function SignIn() {
         value={email}
         onChangeText={setEmail}
       />
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+      <View style={styles.passwordRow}>
+        <TextInput
+          style={styles.passwordInput}
+          placeholder="Password"
+          secureTextEntry={!showPassword}
+          value={password}
+          onChangeText={setPassword}
+        />
+        <Pressable
+          style={styles.eyeButton}
+          onPress={() => setShowPassword((s) => !s)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+          accessibilityState={{ expanded: showPassword }}
+        >
+          <EyeIcon open={showPassword} color={colors.muted} />
+        </Pressable>
+      </View>
 
       <Pressable style={styles.button} onPress={onSubmit} disabled={loading}>
         {loading ? (
@@ -135,6 +149,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md + 2,
     ...shadow.sm,
   },
+  passwordRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    marginBottom: spacing.md + 2,
+    ...shadow.sm,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
+    fontSize: 16,
+    color: colors.text,
+  },
+  eyeButton: { paddingHorizontal: spacing.lg },
   button: {
     backgroundColor: colors.primary,
     borderRadius: radius.lg,
