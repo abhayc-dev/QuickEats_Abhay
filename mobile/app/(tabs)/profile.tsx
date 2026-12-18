@@ -1,7 +1,7 @@
 import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { router } from "expo-router";
 import { useAuthStore } from "../../store/auth";
-import { colors } from "../../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 
 export default function Profile() {
   const { user, signOut } = useAuthStore();
@@ -49,7 +49,7 @@ export default function Profile() {
       <Text style={styles.email}>{user?.email}</Text>
 
       <View style={styles.infoCard}>
-        <InfoRow label="Mobile" value={String(user?.mobile ?? "-")} />
+        <InfoRow label="Mobile" value={String(user?.mobile ?? "-")} first />
         <InfoRow label="Account type" value={user?.role ?? "-"} />
       </View>
 
@@ -60,9 +60,9 @@ export default function Profile() {
   );
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value, first }: { label: string; value: string; first?: boolean }) {
   return (
-    <View style={styles.infoRow}>
+    <View style={[styles.infoRow, first && { borderTopWidth: 0 }]}>
       <Text style={styles.infoLabel}>{label}</Text>
       <Text style={styles.infoValue}>{value}</Text>
     </View>
@@ -76,19 +76,22 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 32,
-    gap: 6,
+    paddingHorizontal: spacing.xxl,
+    gap: spacing.xs,
   },
-  guestTitle: { fontSize: 18, fontWeight: "800", color: colors.text, marginTop: 18 },
-  guestText: { fontSize: 14, color: colors.muted, textAlign: "center", marginBottom: 18 },
+  guestTitle: { ...typography.h2, color: colors.text, marginTop: spacing.lg + 2 },
+  guestText: { fontSize: 14, color: colors.muted, textAlign: "center", marginBottom: spacing.lg + 2 },
   primaryButton: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingHorizontal: 32,
-    paddingVertical: 14,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.md + 2,
+    ...shadow.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
   },
   primaryButtonText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  guestLink: { color: colors.primary, fontWeight: "600", marginTop: 16, fontSize: 14 },
+  guestLink: { color: colors.primary, fontWeight: "600", marginTop: spacing.lg, fontSize: 14 },
   avatar: {
     width: 84,
     height: 84,
@@ -96,36 +99,37 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
+    ...shadow.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.25,
   },
   avatarText: { color: "#fff", fontSize: 34, fontWeight: "800" },
-  name: { fontSize: 20, fontWeight: "800", color: colors.text, marginTop: 14 },
+  name: { ...typography.h1, color: colors.text, marginTop: spacing.md + 2 },
   email: { fontSize: 14, color: colors.muted, marginTop: 4 },
   infoCard: {
     width: "88%",
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginTop: 28,
-    padding: 4,
+    borderRadius: radius.lg,
+    marginTop: spacing.xxl + 4,
+    padding: spacing.xs,
+    ...shadow.sm,
   },
   infoRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   infoLabel: { fontSize: 14, color: colors.muted },
   infoValue: { fontSize: 14, color: colors.text, fontWeight: "600", textTransform: "capitalize" },
   signOutButton: {
-    marginTop: 32,
-    borderWidth: 1,
-    borderColor: colors.danger,
-    borderRadius: 12,
-    paddingHorizontal: 32,
-    paddingVertical: 13,
+    marginTop: spacing.xxxl,
+    backgroundColor: colors.dangerLight,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.md + 1,
   },
   signOutText: { color: colors.danger, fontWeight: "700" },
 });

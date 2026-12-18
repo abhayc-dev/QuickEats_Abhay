@@ -13,6 +13,7 @@ interface CartState {
   removeItem: (id: string) => void;
   clear: () => void;
   totalAmount: () => number;
+  originalTotalAmount: () => number;
   shopId: () => string | null;
 }
 
@@ -80,6 +81,9 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   totalAmount: () =>
     get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+
+  originalTotalAmount: () =>
+    get().items.reduce((sum, i) => sum + (i.originalPrice ?? i.price) * i.quantity, 0),
 
   shopId: () => get().items[0]?.shop ?? null,
 }));

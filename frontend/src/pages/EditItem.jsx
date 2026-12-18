@@ -30,14 +30,13 @@ const EditItem = () => {
   const [loading, setLoading] = useState(false);
 
   const categories = [
-    "Snack",
-    "Main Course",
-    "Desserts",
-    "Pizza",
-    "Burgers",
-    "Sandwiches",
-    "South Indian",
-    "Fast Food",
+    "Vegetables",
+    "Fruits",
+    "Dairy",
+    "Beverages",
+    "Household Care",
+    "Personal Care",
+    "Snacks",
     "Others",
   ];
 

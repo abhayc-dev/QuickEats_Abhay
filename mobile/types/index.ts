@@ -23,14 +23,13 @@ export interface Shop {
 }
 
 export type Category =
-  | "Snack"
-  | "Main Course"
-  | "Desserts"
-  | "Pizza"
-  | "Burgers"
-  | "Sandwiches"
-  | "South Indian"
-  | "Fast Food"
+  | "Vegetables"
+  | "Fruits"
+  | "Dairy"
+  | "Beverages"
+  | "Household Care"
+  | "Personal Care"
+  | "Snacks"
   | "Others";
 
 export interface Item {
@@ -50,6 +49,7 @@ export interface CartItem {
   id: string; // item _id
   name: string;
   price: number;
+  originalPrice?: number; // pre-discount price, only set when item.discount > 0
   quantity: number;
   image: string;
   shop: string; // shop _id

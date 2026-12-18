@@ -22,14 +22,13 @@ const itemSchema = new mongoose.Schema(
     category: {
       type: String,
       enum: [
-        "Snack",
-        "Main Course",
-        "Desserts",
-        "Pizza",
-        "Burgers",
-        "Sandwiches",
-        "South Indian",
-        "Fast Food",
+        "Vegetables",
+        "Fruits",
+        "Dairy",
+        "Beverages",
+        "Household Care",
+        "Personal Care",
+        "Snacks",
         "Others",
       ],
       required:true

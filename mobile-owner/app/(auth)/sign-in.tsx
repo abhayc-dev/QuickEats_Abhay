@@ -9,12 +9,12 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
-  Image,
 } from "react-native";
 import { Link, router } from "expo-router";
 import { api, apiErrorMessage } from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
-import { colors } from "../../lib/theme";
+import { Image } from "expo-image";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 
 export default function SignIn() {
   const signIn = useAuthStore((s) => s.signIn);
@@ -33,7 +33,7 @@ export default function SignIn() {
       if (data.role !== "owner") {
         Alert.alert(
           "Not a partner account",
-          "This app is for restaurant partners only. Sign in with your ChakiyaEats partner account."
+          "This app is for store partners only. Sign in with your Grovia partner account."
         );
         return;
       }
@@ -52,13 +52,15 @@ export default function SignIn() {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <Image
-        source={require("../../assets/chakiya-eats-logo.png")}
-        style={styles.logo}
-        resizeMode="contain"
-      />
-      <Text style={styles.title}>ChakiyaEats Partner</Text>
-      <Text style={styles.subtitle}>Manage your restaurant on the go</Text>
+      <View style={styles.logoWrap}>
+        <Image
+          source={require("../../assets/images/grovia-icon.png")}
+          style={{ width: 92, height: 92 }}
+          contentFit="contain"
+        />
+      </View>
+      <Text style={styles.title}>Grovia Partner</Text>
+      <Text style={styles.subtitle}>Manage your store on the go</Text>
 
       <TextInput
         style={styles.input}
@@ -97,13 +99,23 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: "center",
-    paddingHorizontal: 24,
+    paddingHorizontal: spacing.xl + 4,
     backgroundColor: colors.bg,
   },
-  logo: { width: 96, height: 96, alignSelf: "center", marginBottom: 12 },
+  logoWrap: {
+    alignSelf: "center",
+    width: 132,
+    height: 132,
+    borderRadius: radius.xl,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md + 2,
+    ...shadow.md,
+  },
   title: {
+    ...typography.h1,
     fontSize: 26,
-    fontWeight: "800",
     color: colors.primary,
     textAlign: "center",
   },
@@ -111,31 +123,33 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.muted,
     textAlign: "center",
-    marginTop: 6,
-    marginBottom: 32,
+    marginTop: spacing.xs + 2,
+    marginBottom: spacing.xxxl,
   },
   input: {
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md + 2,
     fontSize: 16,
-    marginBottom: 14,
+    marginBottom: spacing.md + 2,
+    ...shadow.sm,
   },
   button: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingVertical: 15,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md + 3,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: spacing.sm,
+    ...shadow.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
   },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "700" },
   link: {
     color: colors.primary,
     textAlign: "center",
-    marginTop: 20,
+    marginTop: spacing.xl,
     fontSize: 14,
   },
 });

@@ -2,13 +2,13 @@ import { View, Text, ScrollView, StyleSheet, ActivityIndicator } from "react-nat
 import { useLocalSearchParams, Stack } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
-import { colors } from "../../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Order, Shop, ShopOrderStatus, User } from "../../types";
 
 const STEPS: ShopOrderStatus[] = ["pending", "preparing", "out of delivery", "delivered"];
 const STEP_LABEL: Record<ShopOrderStatus, string> = {
   pending: "Order placed",
-  preparing: "Preparing your food",
+  preparing: "Preparing your order",
   "out of delivery": "Out for delivery",
   delivered: "Delivered",
 };
@@ -41,7 +41,7 @@ export default function OrderDetail() {
   const shopOrders = Array.isArray(order.shopOrders) ? order.shopOrders : [];
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+    <ScrollView style={styles.container} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 40 }}>
       <Stack.Screen options={{ title: `Order #${order._id.slice(-6).toUpperCase()}` }} />
 
       {shopOrders.map((shopOrder) => {
@@ -54,7 +54,7 @@ export default function OrderDetail() {
 
         return (
           <View key={shop?._id ?? shopOrder.shopOrderItems[0]?.name} style={styles.card}>
-            <Text style={styles.shopName}>{shop?.name ?? "Restaurant"}</Text>
+            <Text style={styles.shopName}>{shop?.name ?? "Store"}</Text>
 
             <View style={styles.progressRow}>
               {STEPS.map((step, i) => (
@@ -76,7 +76,9 @@ export default function OrderDetail() {
                 </View>
               ))}
             </View>
-            <Text style={styles.currentStatus}>{STEP_LABEL[shopOrder.status]}</Text>
+            <View style={styles.currentStatusPill}>
+              <Text style={styles.currentStatus}>{STEP_LABEL[shopOrder.status]}</Text>
+            </View>
 
             {deliveryBoy && shopOrder.status === "out of delivery" && (
               <Text style={styles.deliveryBoy}>
@@ -108,7 +110,7 @@ export default function OrderDetail() {
         <Text style={styles.detailLabel}>
           Payment: {order.paymentMethod === "cod" ? "Cash on Delivery" : "Paid Online"}
         </Text>
-        <View style={[styles.itemRow, { marginTop: 10 }]}>
+        <View style={[styles.itemRow, { marginTop: spacing.sm + 2 }]}>
           <Text style={styles.subtotalLabel}>Order Total</Text>
           <Text style={styles.subtotalLabel}>₹{order.totalAmount}</Text>
         </View>
@@ -122,14 +124,13 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    marginBottom: 14,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    marginBottom: spacing.md + 2,
+    ...shadow.sm,
   },
-  shopName: { fontSize: 17, fontWeight: "800", color: colors.text, marginBottom: 14 },
-  progressRow: { flexDirection: "row", alignItems: "center", marginBottom: 8 },
+  shopName: { ...typography.h2, color: colors.text, marginBottom: spacing.lg - 2 },
+  progressRow: { flexDirection: "row", alignItems: "center", marginBottom: spacing.sm },
   progressDot: {
     width: 14,
     height: 14,
@@ -146,12 +147,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   progressLineActive: { backgroundColor: colors.primary },
-  currentStatus: { fontSize: 14, fontWeight: "700", color: colors.primary, textAlign: "center" },
-  deliveryBoy: { fontSize: 13, color: colors.muted, textAlign: "center", marginTop: 8 },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 14 },
-  itemRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
+  currentStatusPill: {
+    alignSelf: "center",
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.xs + 2,
+  },
+  currentStatus: { fontSize: 13, fontWeight: "700", color: colors.primaryDark },
+  deliveryBoy: { fontSize: 13, color: colors.muted, textAlign: "center", marginTop: spacing.sm },
+  divider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.lg - 2 },
+  itemRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.xs + 2 },
   itemText: { fontSize: 13, color: colors.text },
   subtotalLabel: { fontSize: 14, fontWeight: "700", color: colors.text },
-  detailText: { fontSize: 14, color: colors.text, marginTop: 6 },
-  detailLabel: { fontSize: 13, color: colors.muted, marginTop: 10 },
+  detailText: { fontSize: 14, color: colors.text, marginTop: spacing.xs + 2 },
+  detailLabel: { fontSize: 13, color: colors.muted, marginTop: spacing.sm + 2 },
 });

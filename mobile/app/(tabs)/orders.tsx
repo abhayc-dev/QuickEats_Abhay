@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
-import { colors } from "../../lib/theme";
+import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Order, Shop } from "../../types";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -11,6 +11,13 @@ const STATUS_LABEL: Record<string, string> = {
   preparing: "Preparing",
   "out of delivery": "Out for delivery",
   delivered: "Delivered",
+};
+
+const STATUS_STYLE: Record<string, { bg: string; fg: string }> = {
+  pending: { bg: colors.warningLight, fg: colors.warning },
+  preparing: { bg: colors.warningLight, fg: colors.warning },
+  "out of delivery": { bg: colors.primaryLight, fg: colors.primaryDark },
+  delivered: { bg: colors.successLight, fg: colors.success },
 };
 
 export default function Orders() {
@@ -36,7 +43,9 @@ export default function Orders() {
   if (!user) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyEmoji}>🧾</Text>
+        <View style={styles.emptyIconWrap}>
+          <Text style={styles.emptyEmoji}>🧾</Text>
+        </View>
         <Text style={styles.emptyTitle}>Sign in to see your orders</Text>
         <Pressable
           style={styles.signInButton}
@@ -59,7 +68,11 @@ export default function Orders() {
   if (!orders.length) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyText}>You haven't placed any orders yet</Text>
+        <View style={styles.emptyIconWrap}>
+          <Text style={styles.emptyEmoji}>🧾</Text>
+        </View>
+        <Text style={styles.emptyTitle}>No orders yet</Text>
+        <Text style={styles.emptyText}>Your placed orders will show up here</Text>
       </View>
     );
   }
@@ -70,12 +83,13 @@ export default function Orders() {
       <FlatList
         data={orders}
         keyExtractor={(o) => o._id}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         renderItem={({ item }) => {
           const shopNames = item.shopOrders
-            .map((so) => (typeof so.shop === "object" ? (so.shop as Shop).name : "Restaurant"))
+            .map((so) => (typeof so.shop === "object" ? (so.shop as Shop).name : "Store"))
             .join(", ");
           const status = item.shopOrders[0]?.status ?? "pending";
+          const statusStyle = STATUS_STYLE[status] ?? STATUS_STYLE.pending;
           return (
             <Pressable style={styles.card} onPress={() => router.push(`/order/${item._id}`)}>
               <View style={{ flex: 1 }}>
@@ -85,7 +99,11 @@ export default function Orders() {
                 <Text style={styles.date}>
                   {new Date(item.createdAt).toLocaleDateString()} · ₹{item.totalAmount}
                 </Text>
-                <Text style={styles.status}>{STATUS_LABEL[status] ?? status}</Text>
+                <View style={[styles.statusPill, { backgroundColor: statusStyle.bg }]}>
+                  <Text style={[styles.statusText, { color: statusStyle.fg }]}>
+                    {STATUS_LABEL[status] ?? status}
+                  </Text>
+                </View>
               </View>
               <Text style={styles.chevron}>›</Text>
             </Pressable>
@@ -98,36 +116,54 @@ export default function Orders() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, paddingTop: 60 },
-  title: { fontSize: 24, fontWeight: "800", color: colors.text, paddingHorizontal: 16 },
+  title: { ...typography.h1, color: colors.text, paddingHorizontal: spacing.lg },
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.bg,
-    paddingHorizontal: 32,
-    gap: 6,
+    paddingHorizontal: spacing.xxl,
+    gap: spacing.xs,
   },
-  emptyText: { fontSize: 15, color: colors.muted },
-  emptyEmoji: { fontSize: 40, marginBottom: 4 },
-  emptyTitle: { fontSize: 17, fontWeight: "700", color: colors.text, marginBottom: 14 },
+  emptyIconWrap: {
+    width: 88,
+    height: 88,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.sm,
+  },
+  emptyEmoji: { fontSize: 38 },
+  emptyText: { fontSize: 14, color: colors.muted, textAlign: "center" },
+  emptyTitle: { ...typography.h2, color: colors.text, marginBottom: spacing.md },
   signInButton: {
     backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingHorizontal: 28,
-    paddingVertical: 13,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.md + 1,
+    ...shadow.md,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.3,
   },
   signInButtonText: { color: "#fff", fontWeight: "700", fontSize: 15 },
   card: {
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.lg,
+    padding: spacing.md + 2,
+    ...shadow.sm,
   },
   shopName: { fontSize: 15, fontWeight: "700", color: colors.text },
   date: { fontSize: 13, color: colors.muted, marginTop: 4 },
-  status: { fontSize: 13, color: colors.primary, fontWeight: "700", marginTop: 4 },
+  statusPill: {
+    alignSelf: "flex-start",
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    marginTop: spacing.sm,
+  },
+  statusText: { fontSize: 11, fontWeight: "700" },
   chevron: { fontSize: 24, color: colors.muted },
 });

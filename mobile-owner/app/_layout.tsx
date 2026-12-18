@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Image, Vibration } from "react-native";
+import { View, Vibration } from "react-native";
+import { Image } from "expo-image";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
-import { createAudioPlayer, type AudioPlayer } from "expo-audio";
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
+import { useFonts, PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth";
 import { getSocket, disconnectSocket } from "../lib/socket";
 import { api } from "../lib/api";
@@ -21,6 +23,12 @@ const MIN_SPLASH_MS = 1100;
 // Double buzz so it's distinguishable from a plain incoming-message vibration.
 const NEW_ORDER_VIBRATION_PATTERN = [0, 400, 200, 400];
 
+// Without this, the new-order chime stays silent on an iPhone with the
+// physical ring switch set to silent — iOS mutes app audio by default
+// unless the session explicitly opts out. doNotMix also gives it full
+// exclusive volume instead of ducking under whatever else is playing.
+setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "doNotMix" });
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30_000 } },
 });
@@ -29,6 +37,24 @@ function OwnerRealtimeBridge() {
   const user = useAuthStore((s) => s.user);
   const [incomingOrder, setIncomingOrder] = useState<OwnerOrderRow | null>(null);
   const playerRef = useRef<AudioPlayer | null>(null);
+
+  // Same queryKey as the Orders tab, so this shares its cache instead of
+  // double-fetching — this just needs the pending count for the app-icon
+  // badge, so it polls on its own even if the owner never opens that tab.
+  const ordersQuery = useQuery({
+    queryKey: ["ownerOrders"],
+    queryFn: async () => (await api.get<OwnerOrderRow[]>("/order/my-orders")).data,
+    enabled: !!user,
+    refetchInterval: 15_000,
+  });
+
+  useEffect(() => {
+    const pendingCount = (ordersQuery.data ?? []).filter((o) => o.shopOrders.status === "pending").length;
+    // Shows a number on the home-screen app icon — like Instagram's unread
+    // badge — so the owner sees there's a new order before they even open
+    // the app, not just once they're inside the Orders tab.
+    Notifications.setBadgeCountAsync(pendingCount).catch(() => {});
+  }, [ordersQuery.data]);
 
   useEffect(() => {
     if (!user) {
@@ -50,6 +76,7 @@ function OwnerRealtimeBridge() {
         if (!playerRef.current) {
           playerRef.current = createAudioPlayer(require("../assets/notification.mp3"));
         }
+        playerRef.current.volume = 1.0;
         playerRef.current.seekTo(0);
         playerRef.current.play();
       } catch {
@@ -126,6 +153,7 @@ export default function RootLayout() {
   const hydrateAuth = useAuthStore((s) => s.hydrate);
   const userId = useAuthStore((s) => s.user?._id);
   const [ready, setReady] = useState(false);
+  const [fontsLoaded] = useFonts({ PlayfairDisplay_700Bold });
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -144,13 +172,13 @@ export default function RootLayout() {
     queryClient.clear();
   }, [userId]);
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }}>
         <Image
-          source={require("../assets/chakiya-eats-logo.png")}
-          style={{ width: 220, height: 220 }}
-          resizeMode="contain"
+          source={require("../assets/images/grovia-logo-lockup.png")}
+          style={{ width: 260, aspectRatio: 1980 / 520 }}
+          contentFit="contain"
         />
       </View>
     );
@@ -161,7 +189,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false }} initialRouteName="index">
+          <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
             <Stack.Screen name="(auth)" />
             <Stack.Screen name="(tabs)" />
