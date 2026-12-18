@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "952233561797",
+    "project_id": "abhay-food",
+    "storage_bucket": "abhay-food.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:952233561797:android:82970bd9424b2d363c6aac",
+        "android_client_info": {
+          "package_name": "com.chakiyaeats.owner"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "952233561797-319qk88n06hq8ut2gcgi018m9v498290.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCDLvfFTe8cX2SCSivmE_dH1xZwSsdWjg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "952233561797-319qk88n06hq8ut2gcgi018m9v498290.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

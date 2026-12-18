@@ -18,6 +18,12 @@ import { useCartStore } from "../../store/cart";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Item, Shop } from "../../types";
 
+function finalPriceOf(item: Item) {
+  return item.discount
+    ? Math.round(item.price - (item.price * item.discount) / 100)
+    : item.price;
+}
+
 function shopRating(shop: Shop) {
   const rated = shop.items.filter((i) => i.rating?.count > 0);
   if (!rated.length) return null;
@@ -136,7 +142,8 @@ export default function ShopDetail() {
                 cart.addItem({
                   id: item._id,
                   name: item.name,
-                  price: item.price,
+                  price: finalPriceOf(item),
+                  originalPrice: item.discount > 0 ? item.price : undefined,
                   quantity: 1,
                   image: item.image,
                   shop: shop._id,
@@ -184,9 +191,7 @@ function MenuItemRow({
   onIncrement: () => void;
   onDecrement: () => void;
 }) {
-  const finalPrice = item.discount
-    ? Math.round(item.price - (item.price * item.discount) / 100)
-    : item.price;
+  const finalPrice = finalPriceOf(item);
 
   return (
     <View style={styles.row}>

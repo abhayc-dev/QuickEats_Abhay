@@ -86,7 +86,7 @@ export default function Orders() {
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}
         renderItem={({ item }) => {
           const shopNames = item.shopOrders
-            .map((so) => (typeof so.shop === "object" ? (so.shop as Shop).name : "Restaurant"))
+            .map((so) => (typeof so.shop === "object" ? (so.shop as Shop).name : "Store"))
             .join(", ");
           const status = item.shopOrders[0]?.status ?? "pending";
           const statusStyle = STATUS_STYLE[status] ?? STATUS_STYLE.pending;

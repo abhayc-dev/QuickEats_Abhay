@@ -10,11 +10,11 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
-  Image,
 } from "react-native";
 import { Link, router } from "expo-router";
 import { api, apiErrorMessage } from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
+import { Image } from "expo-image";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 
 export default function SignUp() {
@@ -65,13 +65,13 @@ export default function SignUp() {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.logoWrap}>
           <Image
-            source={require("../../assets/chakiya-eats-logo.png")}
-            style={styles.logo}
-            resizeMode="contain"
+            source={require("../../assets/images/grovia-icon.png")}
+            style={{ width: 80, height: 80 }}
+            contentFit="contain"
           />
         </View>
         <Text style={styles.title}>Become a partner</Text>
-        <Text style={styles.subtitle}>List your restaurant on ChakiyaEats</Text>
+        <Text style={styles.subtitle}>List your store on Grovia</Text>
 
         <TextInput
           style={styles.input}
@@ -125,8 +125,8 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: "center", paddingHorizontal: spacing.xl + 4, paddingVertical: spacing.xxxl + 8 },
   logoWrap: {
     alignSelf: "center",
-    width: 96,
-    height: 96,
+    width: 112,
+    height: 112,
     borderRadius: radius.xl,
     backgroundColor: colors.card,
     alignItems: "center",
@@ -134,7 +134,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md + 2,
     ...shadow.md,
   },
-  logo: { width: 60, height: 60 },
   title: { ...typography.h1, fontSize: 24, color: colors.text, textAlign: "center" },
   subtitle: {
     fontSize: 15,

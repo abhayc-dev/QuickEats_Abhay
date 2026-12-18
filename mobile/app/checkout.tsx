@@ -16,6 +16,7 @@ import { useCartStore } from "../store/cart";
 import { useLocationStore } from "../store/location";
 import { useAuthStore } from "../store/auth";
 import { colors, radius, shadow, spacing, typography } from "../lib/theme";
+import { deliveryChargeFor } from "../lib/delivery";
 import type { Order } from "../types";
 
 type PaymentMethod = "cod" | "online";
@@ -41,7 +42,10 @@ export default function Checkout() {
     }
   }, [user]);
 
-  const total = cart.totalAmount();
+  const itemsTotal = cart.totalAmount();
+  const originalItemsTotal = cart.originalTotalAmount();
+  const deliveryCharge = deliveryChargeFor(itemsTotal);
+  const total = itemsTotal + deliveryCharge;
 
   const useCurrentLocation = async () => {
     setLocating(true);
@@ -167,8 +171,40 @@ export default function Checkout() {
             <Text style={styles.summaryItem}>₹{item.price * item.quantity}</Text>
           </View>
         ))}
+
+        <View style={styles.summaryDivider} />
+
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryLabelWrap}>
+            <Text style={styles.summaryBillingIcon}>🛍️</Text>
+            <Text style={styles.summaryItem}>Items total</Text>
+          </View>
+          <View style={styles.summaryValueWrap}>
+            {originalItemsTotal > itemsTotal && (
+              <Text style={styles.summaryOldValue}>₹{originalItemsTotal}</Text>
+            )}
+            <Text style={styles.summaryItem}>₹{itemsTotal}</Text>
+          </View>
+        </View>
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryLabelWrap}>
+            <Text style={styles.summaryBillingIcon}>🛵</Text>
+            <Text style={styles.summaryItem}>Delivery charge</Text>
+          </View>
+          <View style={styles.summaryValueWrap}>
+            {deliveryCharge === 0 ? (
+              <>
+                <Text style={styles.summaryOldValue}>₹30</Text>
+                <Text style={styles.summaryFreeValue}>FREE</Text>
+              </>
+            ) : (
+              <Text style={styles.summaryItem}>₹{deliveryCharge}</Text>
+            )}
+          </View>
+        </View>
+
         <View style={[styles.summaryRow, styles.summaryTotalRow]}>
-          <Text style={styles.summaryTotalLabel}>Total</Text>
+          <Text style={styles.summaryTotalLabel}>Grand Total</Text>
           <Text style={styles.summaryTotalValue}>₹{total}</Text>
         </View>
       </View>
@@ -236,8 +272,14 @@ const styles = StyleSheet.create({
     padding: spacing.md + 2,
     ...shadow.sm,
   },
-  summaryRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.sm },
+  summaryRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm },
   summaryItem: { fontSize: 13, color: colors.text },
+  summaryDivider: { height: 1, backgroundColor: colors.border, marginBottom: spacing.sm },
+  summaryLabelWrap: { flexDirection: "row", alignItems: "center", gap: spacing.xs + 2 },
+  summaryValueWrap: { flexDirection: "row", alignItems: "center", gap: spacing.xs + 2 },
+  summaryBillingIcon: { fontSize: 13 },
+  summaryOldValue: { fontSize: 11.5, color: colors.muted, textDecorationLine: "line-through" },
+  summaryFreeValue: { fontSize: 13, color: colors.success, fontWeight: "800" },
   summaryTotalRow: { marginTop: spacing.xs, marginBottom: 0, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
   summaryTotalLabel: { fontSize: 15, fontWeight: "800", color: colors.text },
   summaryTotalValue: { fontSize: 15, fontWeight: "800", color: colors.text },

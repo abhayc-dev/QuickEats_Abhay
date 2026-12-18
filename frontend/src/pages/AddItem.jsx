@@ -25,14 +25,13 @@ const AddItem = () => {
   const [loading, setLoading] = useState(false);
 
   const categories = [
-    "Snack",
-    "Main Course",
-    "Desserts",
-    "Pizza",
-    "Burgers",
-    "Sandwiches",
-    "South Indian",
-    "Fast Food",
+    "Vegetables",
+    "Fruits",
+    "Dairy",
+    "Beverages",
+    "Household Care",
+    "Personal Care",
+    "Snacks",
     "Others",
   ];
 
@@ -114,7 +113,7 @@ const AddItem = () => {
               <label className="text-xs font-bold uppercase text-gray-400 tracking-wider ml-1">Item Name</label>
               <input
                 type="text"
-                placeholder="e.g. Cheese Pizza"
+                placeholder="e.g. Fresh Tomatoes (1kg)"
                 className="w-full px-5 py-4 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-orange-500 focus:bg-white outline-none transition-all font-bold text-gray-700 placeholder:font-normal placeholder:text-gray-400"
                 onChange={(e) => setName(e.target.value)}
                 value={name}

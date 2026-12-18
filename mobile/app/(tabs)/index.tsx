@@ -18,6 +18,7 @@ import {
   type NativeScrollEvent,
 } from "react-native";
 import { Image } from "expo-image";
+import Svg, { Rect, Path, Circle } from "react-native-svg";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Location from "expo-location";
 import { router } from "expo-router";
@@ -26,6 +27,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../lib/api";
 import { useLocationStore } from "../../store/location";
 import { useAuthStore } from "../../store/auth";
+import { useUIStore } from "../../store/ui";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import type { Item, Shop } from "../../types";
 
@@ -57,6 +59,57 @@ function shopCategories(shop: Shop) {
   return Array.from(seen);
 }
 
+const CATEGORY_ICON: Record<string, string> = {
+  All: "🛒",
+  Burgers: "🍔",
+  Pizza: "🍕",
+  Desserts: "🍰",
+  "Fast Food": "🍟",
+  "Main Course": "🍛",
+  Snack: "🍿",
+  Snacks: "🍿",
+  Grocery: "🛒",
+  Vegetables: "🥦",
+  Fruits: "🍎",
+  Dairy: "🥛",
+  Beverages: "🧃",
+  "Household Care": "🧴",
+  "Personal Care": "🧼",
+  Others: "🗂️",
+};
+
+const CATEGORY_GRID_LIMIT = 8;
+
+function MicIcon({ color }: { color: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+      <Rect x={9} y={2} width={6} height={12} rx={3} />
+      <Path d="M5 11a7 7 0 0 0 14 0" />
+      <Path d="M12 18v4" />
+      <Path d="M8 22h8" />
+    </Svg>
+  );
+}
+
+function SearchIcon({ color }: { color: string }) {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={10.5} cy={10.5} r={6.75} />
+      <Path d="M15.5 15.5L21 21" />
+      <Path d="M7.4 8.6a3.6 3.6 0 0 1 3-2.1" opacity={0.55} />
+    </Svg>
+  );
+}
+
+function LocationPinIcon({ color }: { color: string }) {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+      <Circle cx={12} cy={10} r={3} />
+    </Svg>
+  );
+}
+
 export default function Home() {
   const { city, address, setLocation } = useLocationStore();
   const user = useAuthStore((s) => s.user);
@@ -68,11 +121,16 @@ export default function Home() {
   const [vegOnly, setVegOnly] = useState(false);
   const [category, setCategory] = useState("All");
   const [locationRowHeight, setLocationRowHeight] = useState(0);
+  const [heroSectionHeight, setHeroSectionHeight] = useState(0);
+  const categoriesModalOpen = useUIStore((s) => s.categoriesModalOpen);
+  const openCategoriesModal = useUIStore((s) => s.openCategoriesModal);
+  const closeCategoriesModal = useUIStore((s) => s.closeCategoriesModal);
 
-  // Zomato-style collapsing header: the greeting/location row slides away
-  // as soon as the list scrolls down, and comes right back on the first
-  // upward scroll — direction-based, not just "past some offset", so it
-  // reacts the moment the user reverses their swipe.
+  // Zomato-style collapsing header: the greeting/location row AND the
+  // categories grid slide away as soon as the list scrolls down, leaving
+  // just the search bar — and come right back on the first upward scroll —
+  // direction-based, not just "past some offset", so it reacts the moment
+  // the user reverses their swipe.
   const locationAnim = useRef(new Animated.Value(0)).current; // 0 = shown, 1 = hidden
   const lastScrollY = useRef(0);
   const hiddenRef = useRef(false);
@@ -140,6 +198,14 @@ export default function Home() {
     return ["All", ...Array.from(set).sort()];
   }, [shopsQuery.data]);
 
+  // The grid tile count is capped so it always reads as a tidy 2-row layout
+  // (matching the reference design) — anything past the cap collapses into
+  // a single "More" tile that opens the full list instead.
+  const hasMoreCategories = categories.length > CATEGORY_GRID_LIMIT;
+  const gridCategories = hasMoreCategories
+    ? categories.slice(0, CATEGORY_GRID_LIMIT - 1)
+    : categories;
+
   // Featured carousel always shows the city's best open restaurants,
   // independent of whatever search/category/veg filters are active below —
   // it's a discovery shelf, not a filtered result.
@@ -148,21 +214,6 @@ export default function Home() {
     return [...shops]
       .sort((a, b) => (shopRating(b) ?? 0) - (shopRating(a) ?? 0))
       .slice(0, 5);
-  }, [shopsQuery.data]);
-
-  // One representative photo per category, pulled straight from a real menu
-  // item in that category (first one found) — so "Burgers" shows an actual
-  // burger from the shop that added it, not a stock/fabricated image.
-  const categoryThumbnails = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const shop of shopsQuery.data ?? []) {
-      for (const item of shop.items) {
-        if (item.category && item.image && !map[item.category]) {
-          map[item.category] = item.image;
-        }
-      }
-    }
-    return map;
   }, [shopsQuery.data]);
 
   const q = search.trim().toLowerCase();
@@ -212,7 +263,7 @@ export default function Home() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") {
-        Alert.alert("Permission needed", "Location permission is required to find restaurants near you.");
+        Alert.alert("Permission needed", "Location permission is required to find stores near you.");
         return;
       }
       const pos = await Location.getCurrentPositionAsync({});
@@ -263,6 +314,12 @@ export default function Home() {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <Image
+          source={require("../../assets/images/grovia-logo-lockup.png")}
+          style={styles.brandLogo}
+          contentFit="contain"
+        />
+
         <Animated.View
           style={[
             styles.headerTop,
@@ -288,79 +345,67 @@ export default function Home() {
               {greeting()}{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
             </Text>
             <Pressable style={styles.locationRow} onPress={() => setPickerOpen(true)}>
-              <Text style={styles.locationPin}>📍</Text>
+              <LocationPinIcon color="#59A85C" />
               <Text style={styles.headerCity} numberOfLines={1}>
                 {city ? city : "Select your city"}
               </Text>
               <Text style={styles.chevron}>▾</Text>
             </Pressable>
           </View>
+          <View style={styles.vegToggleCompact}>
+            <View style={[styles.vegDotOuter, { borderColor: "#59A85C" }]}>
+              <View style={[styles.vegDotInner, { backgroundColor: "#59A85C" }]} />
+            </View>
+            <Text style={styles.vegLabel}>Veg</Text>
+            <Switch
+              value={vegOnly}
+              onValueChange={setVegOnly}
+              trackColor={{ false: colors.border, true: "#B7E4C7" }}
+              thumbColor={vegOnly ? "#59A85C" : "#fff"}
+            />
+          </View>
         </Animated.View>
 
         {!!city && (
           <>
             <View style={styles.searchBar}>
-              <Text style={styles.searchIcon}>🔍</Text>
+              <SearchIcon color={colors.primary} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search restaurants or dishes"
+                placeholder="Search stores or products"
                 placeholderTextColor={colors.muted}
                 value={search}
                 onChangeText={setSearch}
               />
-              <Pressable style={styles.micButton} onPress={onMicPress} hitSlop={8}>
-                <Text style={styles.micIcon}>🎤</Text>
+              <Pressable style={styles.filterButton} onPress={onMicPress} hitSlop={8}>
+                <MicIcon color={colors.primaryDark} />
               </Pressable>
             </View>
 
-            <View style={styles.vegRow}>
-              <View style={styles.vegLabelRow}>
-                <View style={[styles.vegDotOuter, { borderColor: colors.success }]}>
-                  <View style={[styles.vegDotInner, { backgroundColor: colors.success }]} />
+            {!hasActiveFilters && !!heroShops.length && (
+              <Animated.View
+                style={[
+                  heroSectionHeight
+                    ? {
+                        height: locationAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [heroSectionHeight, 0],
+                        }),
+                      }
+                    : null,
+                  { opacity: locationAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
+                  { overflow: "hidden" },
+                ]}
+              >
+                <View
+                  style={{ marginTop: spacing.sm }}
+                  onLayout={(e) => {
+                    if (!heroSectionHeight) setHeroSectionHeight(e.nativeEvent.layout.height);
+                  }}
+                >
+                  <HeroCarousel shops={heroShops} />
                 </View>
-                <Text style={styles.vegLabel}>Veg Mode</Text>
-              </View>
-              <Switch
-                value={vegOnly}
-                onValueChange={setVegOnly}
-                trackColor={{ false: colors.border, true: "#B7E4C7" }}
-                thumbColor={vegOnly ? colors.success : "#fff"}
-              />
-            </View>
-
-            {categories.length > 1 && (
-              <FlatList
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                data={categories}
-                keyExtractor={(c) => c}
-                contentContainerStyle={{ gap: 16, paddingRight: 4 }}
-                renderItem={({ item: c }) => {
-                  const active = category === c;
-                  const thumb = categoryThumbnails[c];
-                  return (
-                    <Pressable style={styles.categoryTile} onPress={() => setCategory(c)}>
-                      <View style={[styles.categoryImageWrap, active && styles.categoryImageWrapActive]}>
-                        {thumb ? (
-                          <Image source={{ uri: thumb }} style={styles.categoryImage} contentFit="cover" />
-                        ) : (
-                          <View style={styles.categoryImageFallback}>
-                            <Text style={styles.categoryImageFallbackText}>
-                              {c === "All" ? "🍽️" : "🍴"}
-                            </Text>
-                          </View>
-                        )}
-                      </View>
-                      <Text
-                        style={[styles.categoryTileText, active && styles.categoryTileTextActive]}
-                        numberOfLines={1}
-                      >
-                        {c}
-                      </Text>
-                    </Pressable>
-                  );
-                }}
-              />
+              </Animated.View>
             )}
           </>
         )}
@@ -368,9 +413,9 @@ export default function Home() {
 
       {!city ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyEmoji}>🍔</Text>
+          <Text style={styles.emptyEmoji}>🛒</Text>
           <Text style={styles.emptyTitle}>Where should we deliver?</Text>
-          <Text style={styles.emptyText}>Choose your city to see restaurants near you</Text>
+          <Text style={styles.emptyText}>Choose your city to see stores near you</Text>
           <Pressable style={styles.primaryButton} onPress={() => setPickerOpen(true)}>
             <Text style={styles.primaryButtonText}>Select City</Text>
           </Pressable>
@@ -388,7 +433,7 @@ export default function Home() {
         >
           <View style={styles.empty}>
             <Text style={styles.emptyEmoji}>😕</Text>
-            <Text style={styles.emptyText}>No restaurants found in {city} yet.</Text>
+            <Text style={styles.emptyText}>No stores found in {city} yet.</Text>
             <Text style={styles.emptyHint}>Pull down to refresh</Text>
           </View>
         </ScrollView>
@@ -409,12 +454,53 @@ export default function Home() {
           }
           ListHeaderComponent={
             <>
-              {!hasActiveFilters && !!heroShops.length && <HeroCarousel shops={heroShops} />}
+              {categories.length > 1 && (
+                <View style={styles.categoriesSection}>
+                  <View style={styles.categoriesHeaderRow}>
+                    <Text style={styles.categoriesTitle}>Shop by category</Text>
+                    <Pressable onPress={openCategoriesModal} hitSlop={8}>
+                      <Text style={styles.viewAllLink}>View all</Text>
+                    </Pressable>
+                  </View>
+                  <View style={styles.categoryGrid}>
+                    {gridCategories.map((c) => {
+                      const active = category === c;
+                      return (
+                        <Pressable key={c} style={styles.categoryTile} onPress={() => setCategory(c)}>
+                          <View style={[styles.categoryIconWrap, active && styles.categoryIconWrapActive]}>
+                            <Text style={styles.categoryIconText}>{CATEGORY_ICON[c] ?? "🛒"}</Text>
+                          </View>
+                          <Text
+                            style={[styles.categoryTileText, active && styles.categoryTileTextActive]}
+                            numberOfLines={1}
+                          >
+                            {c}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                    {hasMoreCategories && (
+                      <Pressable style={styles.categoryTile} onPress={openCategoriesModal}>
+                        <View style={styles.categoryIconWrapMore}>
+                          <Text style={styles.categoryIconText}>•••</Text>
+                        </View>
+                        <Text style={styles.categoryTileText} numberOfLines={1}>
+                          More
+                        </Text>
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+              )}
               {!!filteredShops.length && (
-                <Text style={styles.sectionTitle}>
-                  {filteredShops.length} restaurant{filteredShops.length === 1 ? "" : "s"}
-                  {hasActiveFilters ? " matching" : ` in ${city}`}
-                </Text>
+                <View style={styles.storesSectionRow}>
+                  <Text style={styles.storesSectionTitle}>
+                    {hasActiveFilters ? "Stores matching" : "Stores near you"}
+                  </Text>
+                  <Text style={styles.storesSectionCount}>
+                    {hasActiveFilters ? filteredShops.length : `${filteredShops.length} in ${city}`}
+                  </Text>
+                </View>
               )}
             </>
           }
@@ -423,7 +509,7 @@ export default function Home() {
             filteredItems.length ? (
               <View style={{ marginTop: filteredShops.length ? 22 : 0 }}>
                 <Text style={styles.sectionTitle}>
-                  {hasActiveFilters ? "Dishes matching" : "Popular Dishes"} ({filteredItems.length})
+                  {hasActiveFilters ? "Products matching" : "Popular Products"} ({filteredItems.length})
                 </Text>
                 <View style={styles.dishGrid}>
                   {filteredItems.map(({ item, shop }) => (
@@ -479,6 +565,44 @@ export default function Home() {
             }}
           >
             <Text style={styles.closeButtonText}>Cancel</Text>
+          </Pressable>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={categoriesModalOpen}
+        animationType="slide"
+        onRequestClose={closeCategoriesModal}
+      >
+        <View style={[styles.modal, { paddingTop: insets.top + 20 }]}>
+          <Text style={styles.modalTitle}>All Categories</Text>
+          <View style={[styles.categoryGrid, { marginTop: spacing.sm }]}>
+            {categories.map((c) => {
+              const active = category === c;
+              return (
+                <Pressable
+                  key={c}
+                  style={styles.categoryTile}
+                  onPress={() => {
+                    setCategory(c);
+                    closeCategoriesModal();
+                  }}
+                >
+                  <View style={[styles.categoryIconWrap, active && styles.categoryIconWrapActive]}>
+                    <Text style={styles.categoryIconText}>{CATEGORY_ICON[c] ?? "🛒"}</Text>
+                  </View>
+                  <Text
+                    style={[styles.categoryTileText, active && styles.categoryTileTextActive]}
+                    numberOfLines={1}
+                  >
+                    {c}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable style={styles.closeButton} onPress={closeCategoriesModal}>
+            <Text style={styles.closeButtonText}>Close</Text>
           </Pressable>
         </View>
       </Modal>
@@ -656,24 +780,30 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.xl,
     ...shadow.sm,
   },
-  headerTop: { flexDirection: "row", alignItems: "center" },
+  brandLogo: { height: 36, aspectRatio: 1980 / 520, alignSelf: "flex-start", marginBottom: 2 },
+  headerTop: { flexDirection: "row", alignItems: "flex-start" },
   greeting: { ...typography.bodySm, color: colors.muted },
   locationRow: { flexDirection: "row", alignItems: "center", marginTop: 2, gap: 4 },
-  locationPin: { fontSize: 15 },
   headerCity: { ...typography.h1, color: colors.text, maxWidth: "85%" },
   chevron: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  vegToggleCompact: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs + 2,
+    marginTop: 4,
+  },
+  vegLabel: { fontSize: 15, fontWeight: "800", color: "#3C7841", marginRight: spacing.xs },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: "#F4F5F4",
     borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     height: 48,
     gap: spacing.sm,
   },
-  searchIcon: { fontSize: 15 },
   searchInput: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
-  micButton: {
+  filterButton: {
     width: 32,
     height: 32,
     borderRadius: radius.pill,
@@ -681,64 +811,69 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  micIcon: { fontSize: 15 },
-  vegRow: {
+  vegDotOuter: {
+    width: 26,
+    height: 26,
+    borderWidth: 2,
+    borderRadius: 7,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  vegDotInner: { width: 12, height: 12, borderRadius: 6 },
+  categoriesSection: { marginBottom: spacing.xxxl },
+  categoriesHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: colors.surfaceMuted,
+    marginBottom: spacing.lg,
+  },
+  categoriesTitle: { fontSize: 20, fontWeight: "800", color: colors.text },
+  viewAllLink: { fontSize: 14, color: colors.primary, fontWeight: "700" },
+  categoryGrid: { flexDirection: "row", flexWrap: "wrap", rowGap: spacing.lg },
+  categoryTile: { alignItems: "center", width: "25%" },
+  categoryIconWrap: {
+    width: 64,
+    height: 64,
     borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  vegLabelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  vegDotOuter: {
-    width: 16,
-    height: 16,
-    borderWidth: 1.5,
-    borderRadius: 3,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  vegDotInner: { width: 8, height: 8, borderRadius: 4 },
-  vegLabel: { ...typography.h3, color: colors.text },
-  categoryTile: { alignItems: "center", width: 70 },
-  categoryImageWrap: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    padding: 3,
     borderWidth: 2,
     borderColor: "transparent",
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.card,
     ...shadow.sm,
   },
-  categoryImageWrapActive: { borderColor: colors.primary },
-  categoryImage: { width: "100%", height: "100%", borderRadius: 30, backgroundColor: colors.border },
-  categoryImageFallback: {
-    width: "100%",
-    height: "100%",
-    borderRadius: 30,
-    backgroundColor: colors.surfaceMuted,
+  categoryIconWrapMore: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
   },
-  categoryImageFallbackText: { fontSize: 26 },
+  categoryIconWrapActive: { borderColor: colors.primary },
+  categoryIconText: { fontSize: 28 },
   categoryTileText: {
-    ...typography.caption,
-    color: colors.muted,
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.text,
     marginTop: spacing.sm,
     textAlign: "center",
   },
-  categoryTileTextActive: { color: colors.primary, fontWeight: "800" },
+  categoryTileTextActive: { color: colors.primaryDark, fontWeight: "800" },
   sectionTitle: {
     ...typography.label,
     color: colors.muted,
     textTransform: "uppercase",
     marginBottom: spacing.md,
   },
+  storesSectionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.md,
+  },
+  storesSectionTitle: { fontSize: 20, fontWeight: "800", color: colors.text },
+  storesSectionCount: { fontSize: 14, fontWeight: "700", color: colors.primary },
   heroWrap: { marginBottom: spacing.xl },
   heroCard: {
     width: HERO_CARD_WIDTH,

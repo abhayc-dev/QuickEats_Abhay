@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  View,
   Text,
   TextInput,
   Pressable,
@@ -18,6 +19,7 @@ import { useAuthStore } from "../../store/auth";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import GoogleButton from "../../components/GoogleButton";
 import OrDivider from "../../components/OrDivider";
+import GroviaLogo from "../../components/GroviaLogo";
 
 export default function SignUp() {
   const signIn = useAuthStore((s) => s.signIn);
@@ -105,8 +107,11 @@ export default function SignUp() {
       </Pressable>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.logoWrap}>
+          <GroviaLogo size={76} showWordmark={false} />
+        </View>
         <Text style={styles.title}>Create account</Text>
-        <Text style={styles.subtitle}>Order from your favorite restaurants</Text>
+        <Text style={styles.subtitle}>Order from your favorite stores</Text>
 
         <TextInput
           style={styles.input}
@@ -177,6 +182,17 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   skipButtonText: { fontSize: 16, color: colors.muted, fontWeight: "700" },
+  logoWrap: {
+    alignSelf: "center",
+    width: 100,
+    height: 100,
+    borderRadius: radius.xl,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md + 2,
+    ...shadow.md,
+  },
   scroll: { flexGrow: 1, justifyContent: "center", paddingHorizontal: spacing.xl + 4, paddingVertical: spacing.xxxl + 8 },
   title: { ...typography.h1, fontSize: 28, color: colors.text, textAlign: "center" },
   subtitle: {

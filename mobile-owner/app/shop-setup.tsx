@@ -122,8 +122,8 @@ export default function ShopSetup() {
 
       <Text style={styles.intro}>
         {shopQuery.data
-          ? "Update your restaurant's details below."
-          : "Tell us about your restaurant to start receiving orders."}
+          ? "Update your store's details below."
+          : "Tell us about your store to start receiving orders."}
       </Text>
 
       <Pressable style={styles.imagePicker} onPress={pickImage}>
@@ -140,8 +140,8 @@ export default function ShopSetup() {
         )}
       </Pressable>
 
-      <Text style={styles.label}>Restaurant name</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Vicky Sweets and Namkeen" />
+      <Text style={styles.label}>Store name</Text>
+      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Fresh Mart Groceries" />
 
       <Text style={styles.label}>City</Text>
       <TextInput style={styles.input} value={city} onChangeText={setCity} placeholder="e.g. Kanpur" />

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { View, Image, Vibration } from "react-native";
+import { View, Vibration } from "react-native";
+import { Image } from "expo-image";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import * as Notifications from "expo-notifications";
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from "expo-audio";
+import { useFonts, PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -151,6 +153,7 @@ export default function RootLayout() {
   const hydrateAuth = useAuthStore((s) => s.hydrate);
   const userId = useAuthStore((s) => s.user?._id);
   const [ready, setReady] = useState(false);
+  const [fontsLoaded] = useFonts({ PlayfairDisplay_700Bold });
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -169,13 +172,13 @@ export default function RootLayout() {
     queryClient.clear();
   }, [userId]);
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }}>
         <Image
-          source={require("../assets/chakiya-eats-logo.png")}
-          style={{ width: 220, height: 220 }}
-          resizeMode="contain"
+          source={require("../assets/images/grovia-logo-lockup.png")}
+          style={{ width: 260, aspectRatio: 1980 / 520 }}
+          contentFit="contain"
         />
       </View>
     );

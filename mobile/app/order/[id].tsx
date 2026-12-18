@@ -8,7 +8,7 @@ import type { Order, Shop, ShopOrderStatus, User } from "../../types";
 const STEPS: ShopOrderStatus[] = ["pending", "preparing", "out of delivery", "delivered"];
 const STEP_LABEL: Record<ShopOrderStatus, string> = {
   pending: "Order placed",
-  preparing: "Preparing your food",
+  preparing: "Preparing your order",
   "out of delivery": "Out for delivery",
   delivered: "Delivered",
 };
@@ -54,7 +54,7 @@ export default function OrderDetail() {
 
         return (
           <View key={shop?._id ?? shopOrder.shopOrderItems[0]?.name} style={styles.card}>
-            <Text style={styles.shopName}>{shop?.name ?? "Restaurant"}</Text>
+            <Text style={styles.shopName}>{shop?.name ?? "Store"}</Text>
 
             <View style={styles.progressRow}>
               {STEPS.map((step, i) => (

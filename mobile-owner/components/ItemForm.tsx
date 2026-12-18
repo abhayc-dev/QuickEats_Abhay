@@ -37,7 +37,7 @@ export default function ItemForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [category, setCategory] = useState<Category>(initial?.category ?? "Snack");
+  const [category, setCategory] = useState<Category>(initial?.category ?? "Vegetables");
   const [foodType, setFoodType] = useState<"veg" | "non-veg">(initial?.foodType ?? "veg");
   const [price, setPrice] = useState(initial?.price ? String(initial.price) : "");
   const [discount, setDiscount] = useState(initial?.discount ? String(initial.discount) : "0");
@@ -101,7 +101,7 @@ export default function ItemForm({
       </Pressable>
 
       <Text style={styles.label}>Item name</Text>
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Jalebi" />
+      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="e.g. Fresh Tomatoes (1kg)" />
 
       <Text style={styles.label}>Description (optional)</Text>
       <TextInput
@@ -125,7 +125,7 @@ export default function ItemForm({
         ))}
       </View>
 
-      <Text style={styles.label}>Food type</Text>
+      <Text style={styles.label}>Type</Text>
       <View style={styles.chipRow}>
         <Pressable
           style={[styles.chip, foodType === "veg" && styles.chipActiveGreen]}

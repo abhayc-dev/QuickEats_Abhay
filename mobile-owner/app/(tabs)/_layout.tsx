@@ -62,8 +62,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="menu"
         options={{
-          title: "Menu",
-          tabBarIcon: ({ focused }) => <TabIcon symbol="🍽️" focused={focused} />,
+          title: "Products",
+          tabBarIcon: ({ focused }) => <TabIcon symbol="🛒" focused={focused} />,
         }}
       />
       <Tabs.Screen

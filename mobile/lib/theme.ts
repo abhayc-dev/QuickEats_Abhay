@@ -5,9 +5,9 @@ import type { TextStyle, ViewStyle } from "react-native";
 // warmer, less flat palette, and new tokens (surface, *Light tints) are
 // additive so nothing already using this file breaks.
 export const colors = {
-  primary: "#FF4C29",
-  primaryDark: "#E0421F",
-  primaryLight: "#FFF0EA",
+  primary: "#2BA84A",
+  primaryDark: "#1E7A37",
+  primaryLight: "#E7F6EA",
   bg: "#FAF8F6",
   card: "#FFFFFF",
   surface: "#FFFFFF",

@@ -1,13 +1,23 @@
+import { useState } from "react";
 import { View, Text, FlatList, Pressable, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useCartStore } from "../../store/cart";
 import { useAuthStore } from "../../store/auth";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
+import { deliveryChargeFor, amountLeftForFreeDelivery } from "../../lib/delivery";
+import FreeDeliveryModal from "../../components/FreeDeliveryModal";
 
 export default function Cart() {
   const cart = useCartStore();
   const user = useAuthStore((s) => s.user);
+  const [offerModalVisible, setOfferModalVisible] = useState(false);
+
+  const itemsTotal = cart.totalAmount();
+  const originalItemsTotal = cart.originalTotalAmount();
+  const deliveryCharge = deliveryChargeFor(itemsTotal);
+  const grandTotal = itemsTotal + deliveryCharge;
+  const amountLeft = amountLeftForFreeDelivery(itemsTotal);
 
   const onCheckout = () => {
     if (!user) {
@@ -24,9 +34,9 @@ export default function Cart() {
           <Text style={styles.emptyEmoji}>🛒</Text>
         </View>
         <Text style={styles.emptyTitle}>Your cart is empty</Text>
-        <Text style={styles.emptyText}>Add dishes from a restaurant to get started</Text>
+        <Text style={styles.emptyText}>Add products from a store to get started</Text>
         <Pressable style={styles.browseButton} onPress={() => router.push("/(tabs)")}>
-          <Text style={styles.browseButtonText}>Browse restaurants</Text>
+          <Text style={styles.browseButtonText}>Browse stores</Text>
         </Pressable>
       </View>
     );
@@ -46,7 +56,19 @@ export default function Cart() {
             <Image source={{ uri: item.image }} style={styles.image} contentFit="cover" />
             <View style={{ flex: 1, paddingHorizontal: spacing.md }}>
               <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
-              <Text style={styles.itemPrice}>₹{item.price}</Text>
+              <View style={styles.priceRow}>
+                <Text style={styles.itemPrice}>₹{item.price}</Text>
+                {!!item.originalPrice && (
+                  <>
+                    <Text style={styles.itemOldPrice}>₹{item.originalPrice}</Text>
+                    <View style={styles.discountBadge}>
+                      <Text style={styles.discountBadgeText}>
+                        {Math.round(((item.originalPrice - item.price) / item.originalPrice) * 100)}% OFF
+                      </Text>
+                    </View>
+                  </>
+                )}
+              </View>
             </View>
             <View style={styles.stepper}>
               <Pressable
@@ -68,16 +90,71 @@ export default function Cart() {
       />
 
       <View style={styles.footer}>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total</Text>
-          <Text style={styles.totalValue}>₹{cart.totalAmount()}</Text>
+        {amountLeft > 0 && (
+          <View style={styles.nudgeRow}>
+            <Text style={styles.nudgeIcon}>🛵</Text>
+            <Text style={styles.nudgeText}>
+              Add products worth ₹{amountLeft} more to get FREE delivery
+            </Text>
+            <Pressable style={styles.infoButton} onPress={() => setOfferModalVisible(true)}>
+              <Text style={styles.infoButtonText}>ⓘ</Text>
+            </Pressable>
+          </View>
+        )}
+
+        <View style={styles.billingCard}>
+          <View style={styles.billingRow}>
+            <View style={styles.billingLabelWrap}>
+              <Text style={styles.billingIcon}>🛍️</Text>
+              <Text style={styles.billingLabel}>Items total</Text>
+            </View>
+            <View style={styles.billingValueWrap}>
+              {originalItemsTotal > itemsTotal && (
+                <Text style={styles.billingOldValue}>₹{originalItemsTotal}</Text>
+              )}
+              <Text style={styles.billingValue}>₹{itemsTotal}</Text>
+            </View>
+          </View>
+
+          <View style={styles.billingRow}>
+            <View style={styles.billingLabelWrap}>
+              <Text style={styles.billingIcon}>🛵</Text>
+              <Text style={styles.billingLabel}>Delivery charge</Text>
+              <Pressable onPress={() => setOfferModalVisible(true)}>
+                <Text style={styles.infoButtonText}>ⓘ</Text>
+              </Pressable>
+            </View>
+            <View style={styles.billingValueWrap}>
+              {deliveryCharge === 0 ? (
+                <>
+                  <Text style={styles.billingOldValue}>₹30</Text>
+                  <Text style={styles.freeValue}>FREE</Text>
+                </>
+              ) : (
+                <Text style={styles.billingValue}>₹{deliveryCharge}</Text>
+              )}
+            </View>
+          </View>
+
+          <View style={styles.billingDivider} />
+
+          <View style={styles.billingRow}>
+            <Text style={styles.grandTotalLabel}>Grand Total</Text>
+            <Text style={styles.grandTotalValue}>₹{grandTotal}</Text>
+          </View>
         </View>
+
         <Pressable style={styles.checkoutButton} onPress={onCheckout}>
           <Text style={styles.checkoutButtonText}>
             {user ? "Proceed to Checkout" : "Sign In to Checkout"}
           </Text>
         </Pressable>
       </View>
+
+      <FreeDeliveryModal
+        visible={offerModalVisible}
+        onClose={() => setOfferModalVisible(false)}
+      />
     </View>
   );
 }
@@ -96,7 +173,16 @@ const styles = StyleSheet.create({
   },
   image: { width: 60, height: 60, borderRadius: radius.md, backgroundColor: colors.border },
   itemName: { fontSize: 15, fontWeight: "700", color: colors.text },
-  itemPrice: { fontSize: 13, color: colors.muted, marginTop: 3, fontWeight: "600" },
+  priceRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs + 2, marginTop: 4, flexWrap: "wrap" },
+  itemPrice: { fontSize: 14, fontWeight: "700", color: colors.text },
+  itemOldPrice: { fontSize: 12, color: colors.muted, textDecorationLine: "line-through" },
+  discountBadge: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.xs + 2,
+    paddingVertical: 2,
+    borderRadius: radius.sm - 2,
+  },
+  discountBadgeText: { fontSize: 10.5, fontWeight: "800", color: colors.primaryDark },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
@@ -115,9 +201,37 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.xl,
     ...shadow.lg,
   },
-  totalRow: { flexDirection: "row", justifyContent: "space-between", marginBottom: spacing.md, alignItems: "center" },
-  totalLabel: { fontSize: 15, color: colors.muted, fontWeight: "600" },
-  totalValue: { fontSize: 22, fontWeight: "800", color: colors.text },
+  nudgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.primaryLight,
+    borderRadius: radius.md,
+    paddingVertical: spacing.sm + 2,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.xs + 2,
+  },
+  nudgeIcon: { fontSize: 16 },
+  nudgeText: { flex: 1, fontSize: 12.5, fontWeight: "700", color: colors.primaryDark },
+  infoButton: { paddingHorizontal: 2 },
+  infoButtonText: { fontSize: 15, color: colors.primaryDark, fontWeight: "800" },
+  billingCard: {
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.lg,
+    padding: spacing.md + 2,
+    marginBottom: spacing.md,
+  },
+  billingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.sm },
+  billingLabelWrap: { flexDirection: "row", alignItems: "center", gap: spacing.xs + 2 },
+  billingIcon: { fontSize: 14 },
+  billingLabel: { fontSize: 13.5, color: colors.text, fontWeight: "600" },
+  billingValueWrap: { flexDirection: "row", alignItems: "center", gap: spacing.xs + 2 },
+  billingValue: { fontSize: 13.5, color: colors.text, fontWeight: "700" },
+  billingOldValue: { fontSize: 12, color: colors.muted, textDecorationLine: "line-through" },
+  freeValue: { fontSize: 13.5, color: colors.success, fontWeight: "800" },
+  billingDivider: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
+  grandTotalLabel: { fontSize: 15, color: colors.text, fontWeight: "800" },
+  grandTotalValue: { fontSize: 16, color: colors.text, fontWeight: "800" },
   checkoutButton: {
     backgroundColor: colors.primary,
     borderRadius: radius.lg,

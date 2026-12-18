@@ -23,7 +23,7 @@ export default function MenuTab() {
   });
 
   const onDelete = (item: Item) => {
-    Alert.alert("Delete item", `Remove "${item.name}" from your menu?`, [
+    Alert.alert("Delete item", `Remove "${item.name}" from your products?`, [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: () => deleteMutation.mutate(item._id) },
     ]);
@@ -42,7 +42,7 @@ export default function MenuTab() {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
-        <Text style={styles.headerTitle}>Menu</Text>
+        <Text style={styles.headerTitle}>Products</Text>
         <Pressable style={styles.addButton} onPress={() => router.push("/item/new")}>
           <Text style={styles.addButtonText}>+ Add Item</Text>
         </Pressable>
@@ -50,8 +50,8 @@ export default function MenuTab() {
 
       {!items.length ? (
         <View style={styles.center}>
-          <Text style={styles.emptyEmoji}>🍽️</Text>
-          <Text style={styles.emptyText}>No menu items yet</Text>
+          <Text style={styles.emptyEmoji}>🛒</Text>
+          <Text style={styles.emptyText}>No products yet</Text>
           <Pressable style={styles.addButton} onPress={() => router.push("/item/new")}>
             <Text style={styles.addButtonText}>+ Add your first item</Text>
           </Pressable>

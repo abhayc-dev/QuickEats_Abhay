@@ -22,25 +22,23 @@ export interface Shop {
 }
 
 export type Category =
-  | "Snack"
-  | "Main Course"
-  | "Desserts"
-  | "Pizza"
-  | "Burgers"
-  | "Sandwiches"
-  | "South Indian"
-  | "Fast Food"
+  | "Vegetables"
+  | "Fruits"
+  | "Dairy"
+  | "Beverages"
+  | "Household Care"
+  | "Personal Care"
+  | "Snacks"
   | "Others";
 
 export const CATEGORIES: Category[] = [
-  "Snack",
-  "Main Course",
-  "Desserts",
-  "Pizza",
-  "Burgers",
-  "Sandwiches",
-  "South Indian",
-  "Fast Food",
+  "Vegetables",
+  "Fruits",
+  "Dairy",
+  "Beverages",
+  "Household Care",
+  "Personal Care",
+  "Snacks",
   "Others",
 ];
 

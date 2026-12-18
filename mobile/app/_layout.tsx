@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { View, Image } from "react-native";
+import { View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
@@ -12,6 +12,8 @@ import { useCartStore } from "../store/cart";
 import { useLocationStore } from "../store/location";
 import { getSocket, disconnectSocket } from "../lib/socket";
 import { getOrderSuccessPlayer } from "../lib/sound";
+import { useFonts, PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display";
+import GroviaLogo from "../components/GroviaLogo";
 import type { Order, Shop, ShopOrderStatus } from "../types";
 
 // Without this, the order-placed chime stays silent on an iPhone with the
@@ -84,6 +86,7 @@ export default function RootLayout() {
   const user = useAuthStore((s) => s.user);
   const signOut = useAuthStore((s) => s.signOut);
   const [ready, setReady] = useState(false);
+  const [fontsLoaded] = useFonts({ PlayfairDisplay_700Bold });
 
   useEffect(() => {
     // Hand off from the native splash to this same-logo JS view immediately;
@@ -161,14 +164,10 @@ export default function RootLayout() {
     };
   }, [user?._id]);
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#FFFFFF" }}>
-        <Image
-          source={require("../assets/chakiya-eats-logo.png")}
-          style={{ width: 220, height: 220 }}
-          resizeMode="contain"
-        />
+        <GroviaLogo size={220} />
       </View>
     );
   }

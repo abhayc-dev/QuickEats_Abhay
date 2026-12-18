@@ -9,11 +9,11 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
-  Image,
 } from "react-native";
 import { Link, router } from "expo-router";
 import { api, apiErrorMessage } from "../../lib/api";
 import { useAuthStore } from "../../store/auth";
+import { Image } from "expo-image";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 
 export default function SignIn() {
@@ -33,7 +33,7 @@ export default function SignIn() {
       if (data.role !== "owner") {
         Alert.alert(
           "Not a partner account",
-          "This app is for restaurant partners only. Sign in with your ChakiyaEats partner account."
+          "This app is for store partners only. Sign in with your Grovia partner account."
         );
         return;
       }
@@ -54,13 +54,13 @@ export default function SignIn() {
     >
       <View style={styles.logoWrap}>
         <Image
-          source={require("../../assets/chakiya-eats-logo.png")}
-          style={styles.logo}
-          resizeMode="contain"
+          source={require("../../assets/images/grovia-icon.png")}
+          style={{ width: 92, height: 92 }}
+          contentFit="contain"
         />
       </View>
-      <Text style={styles.title}>ChakiyaEats Partner</Text>
-      <Text style={styles.subtitle}>Manage your restaurant on the go</Text>
+      <Text style={styles.title}>Grovia Partner</Text>
+      <Text style={styles.subtitle}>Manage your store on the go</Text>
 
       <TextInput
         style={styles.input}
@@ -104,8 +104,8 @@ const styles = StyleSheet.create({
   },
   logoWrap: {
     alignSelf: "center",
-    width: 112,
-    height: 112,
+    width: 132,
+    height: 132,
     borderRadius: radius.xl,
     backgroundColor: colors.card,
     alignItems: "center",
@@ -113,7 +113,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md + 2,
     ...shadow.md,
   },
-  logo: { width: 72, height: 72 },
   title: {
     ...typography.h1,
     fontSize: 26,

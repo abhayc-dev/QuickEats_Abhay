@@ -18,6 +18,7 @@ import { useAuthStore } from "../../store/auth";
 import { colors, radius, shadow, spacing, typography } from "../../lib/theme";
 import GoogleButton from "../../components/GoogleButton";
 import OrDivider from "../../components/OrDivider";
+import GroviaLogo from "../../components/GroviaLogo";
 
 export default function SignIn() {
   const signIn = useAuthStore((s) => s.signIn);
@@ -48,7 +49,7 @@ export default function SignIn() {
       if (data.role !== "user") {
         Alert.alert(
           "Not a customer account",
-          "This app is for ordering food. Restaurant partner and delivery accounts use their own apps."
+          "This app is for ordering groceries. Store partner and delivery accounts use their own apps."
         );
         return;
       }
@@ -72,7 +73,7 @@ export default function SignIn() {
       if (user.role !== "user") {
         Alert.alert(
           "Not a customer account",
-          "This app is for ordering food. Restaurant partner and delivery accounts use their own apps."
+          "This app is for ordering groceries. Store partner and delivery accounts use their own apps."
         );
         return;
       }
@@ -98,9 +99,12 @@ export default function SignIn() {
         <Text style={styles.skipButtonText}>✕</Text>
       </Pressable>
 
-      <Text style={styles.title}>ChakiyaEats</Text>
+      <View style={styles.logoWrap}>
+        <GroviaLogo size={88} showWordmark={false} />
+      </View>
+      <Text style={styles.title}>Grovia</Text>
       <Text style={styles.subtitle}>
-        {redirect ? "Sign in to complete your order" : "Sign in to order food"}
+        {redirect ? "Sign in to complete your order" : "Sign in to order groceries"}
       </Text>
 
       <TextInput
@@ -158,6 +162,17 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   skipButtonText: { fontSize: 16, color: colors.muted, fontWeight: "700" },
+  logoWrap: {
+    alignSelf: "center",
+    width: 112,
+    height: 112,
+    borderRadius: radius.xl,
+    backgroundColor: colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.md + 2,
+    ...shadow.md,
+  },
   title: {
     ...typography.display,
     fontSize: 34,
