@@ -147,12 +147,15 @@ export default function Home() {
 
   const onListScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const y = Math.max(0, e.nativeEvent.contentOffset.y);
-    const diff = y - lastScrollY.current;
+    // No dead-zone: a slow/gentle first scroll fires many onScroll frames
+    // with tiny per-frame deltas that never cleared a fixed threshold, so
+    // the header wouldn't collapse until a second, faster swipe. Comparing
+    // directly against the last position instead reacts on frame one.
     if (y < 20) {
       setLocationHidden(false);
-    } else if (diff > 6) {
+    } else if (y > lastScrollY.current) {
       setLocationHidden(true);
-    } else if (diff < -6) {
+    } else if (y < lastScrollY.current) {
       setLocationHidden(false);
     }
     lastScrollY.current = y;
