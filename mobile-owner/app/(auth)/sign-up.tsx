@@ -78,12 +78,14 @@ export default function SignUp() {
         <TextInput
           style={styles.input}
           placeholder="Owner full name"
+          placeholderTextColor={colors.muted}
           value={fullName}
           onChangeText={setFullName}
         />
         <TextInput
           style={styles.input}
           placeholder="Email"
+          placeholderTextColor={colors.muted}
           autoCapitalize="none"
           keyboardType="email-address"
           value={email}
@@ -92,6 +94,7 @@ export default function SignUp() {
         <TextInput
           style={styles.input}
           placeholder="Mobile number"
+          placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
           value={mobile}
           onChangeText={setMobile}
@@ -100,6 +103,7 @@ export default function SignUp() {
           <TextInput
             style={styles.passwordInput}
             placeholder="Password"
+            placeholderTextColor={colors.muted}
             secureTextEntry={!showPassword}
             value={password}
             onChangeText={setPassword}

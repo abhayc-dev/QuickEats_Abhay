@@ -67,6 +67,7 @@ export default function SignIn() {
       <TextInput
         style={styles.input}
         placeholder="Email"
+        placeholderTextColor={colors.muted}
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
@@ -76,6 +77,7 @@ export default function SignIn() {
         <TextInput
           style={styles.passwordInput}
           placeholder="Password"
+          placeholderTextColor={colors.muted}
           secureTextEntry={!showPassword}
           value={password}
           onChangeText={setPassword}
