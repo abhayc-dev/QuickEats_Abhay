@@ -50,8 +50,8 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/chakiya-eats-logo.png",
-          "imageWidth": 220,
+          "image": "./assets/images/grovia-logo-lockup.png",
+          "imageWidth": 260,
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
