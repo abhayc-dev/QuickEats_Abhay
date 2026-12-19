@@ -405,7 +405,7 @@ export default function Home() {
   return (
     <View style={styles.container}>
       {!showStoresList && (
-        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
           {brandAndGreeting}
           {!!city && searchBar}
         </View>
@@ -441,7 +441,7 @@ export default function Home() {
           <Text style={styles.emptyText}>Nothing matches your filters.</Text>
         </View>
       ) : (
-        <View style={{ flex: 1, paddingTop: insets.top + 12, overflow: "hidden" }}>
+        <View style={{ flex: 1, paddingTop: insets.top + 8, overflow: "hidden" }}>
         <FlatList
           data={listEntries}
           keyExtractor={(entry, index) => (entry.type === "shop" ? entry.shop._id : `${entry.type}-${index}`)}
@@ -742,14 +742,14 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.xl,
     ...shadow.sm,
   },
-  brandLogo: { height: 36, aspectRatio: 1980 / 520, alignSelf: "flex-start", marginBottom: 2 },
-  scrollingBrandHeader: { marginBottom: spacing.xl },
+  brandLogo: { height: 28, aspectRatio: 1980 / 520, alignSelf: "flex-start", marginBottom: 4 },
+  scrollingBrandHeader: { marginBottom: spacing.lg },
   stickySearchWrap: {
     backgroundColor: colors.bg,
     marginHorizontal: -spacing.lg,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm,
   },
   headerTop: { flexDirection: "row", alignItems: "flex-start" },
   greeting: { ...typography.bodySm, color: colors.muted },
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F4F5F4",
     borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
-    height: 48,
+    height: 44,
     gap: spacing.sm,
   },
   searchInput: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
