@@ -12,10 +12,7 @@ import {
   Switch,
   RefreshControl,
   ScrollView,
-  Animated,
   Dimensions,
-  type NativeSyntheticEvent,
-  type NativeScrollEvent,
 } from "react-native";
 import { Image } from "expo-image";
 import Svg, { Rect, Path, Circle } from "react-native-svg";
@@ -120,46 +117,9 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
   const [category, setCategory] = useState("All");
-  const [locationRowHeight, setLocationRowHeight] = useState(0);
-  const [heroSectionHeight, setHeroSectionHeight] = useState(0);
   const categoriesModalOpen = useUIStore((s) => s.categoriesModalOpen);
   const openCategoriesModal = useUIStore((s) => s.openCategoriesModal);
   const closeCategoriesModal = useUIStore((s) => s.closeCategoriesModal);
-
-  // Zomato-style collapsing header: the greeting/location row AND the
-  // categories grid slide away as soon as the list scrolls down, leaving
-  // just the search bar — and come right back on the first upward scroll —
-  // direction-based, not just "past some offset", so it reacts the moment
-  // the user reverses their swipe.
-  const locationAnim = useRef(new Animated.Value(0)).current; // 0 = shown, 1 = hidden
-  const lastScrollY = useRef(0);
-  const hiddenRef = useRef(false);
-
-  const setLocationHidden = (hidden: boolean) => {
-    if (hiddenRef.current === hidden) return;
-    hiddenRef.current = hidden;
-    Animated.timing(locationAnim, {
-      toValue: hidden ? 1 : 0,
-      duration: 200,
-      useNativeDriver: false,
-    }).start();
-  };
-
-  const onListScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = Math.max(0, e.nativeEvent.contentOffset.y);
-    // No dead-zone: a slow/gentle first scroll fires many onScroll frames
-    // with tiny per-frame deltas that never cleared a fixed threshold, so
-    // the header wouldn't collapse until a second, faster swipe. Comparing
-    // directly against the last position instead reacts on frame one.
-    if (y < 20) {
-      setLocationHidden(false);
-    } else if (y > lastScrollY.current) {
-      setLocationHidden(true);
-    } else if (y < lastScrollY.current) {
-      setLocationHidden(false);
-    }
-    lastScrollY.current = y;
-  };
 
   const citiesQuery = useQuery({
     queryKey: ["cities"],
@@ -314,105 +274,142 @@ export default function Home() {
 
   const hasActiveFilters = !!q || category !== "All" || vegOnly;
 
-  return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <Image
-          source={require("../../assets/images/grovia-logo-lockup.png")}
-          style={styles.brandLogo}
-          contentFit="contain"
-        />
+  // Once there's an actual scrollable list of stores, the logo/greeting/veg
+  // row scrolls away with the content while the search bar docks at the top
+  // once scrolled past — it stays in its normal resting spot below the
+  // greeting until then, it doesn't jump up there on its own.
+  const showStoresList =
+    !!city &&
+    !shopsQuery.isLoading &&
+    !shopsQuery.isError &&
+    !!shopsQuery.data?.length &&
+    (!!filteredShops.length || !!filteredItems.length);
 
-        <Animated.View
-          style={[
-            styles.headerTop,
-            locationRowHeight
-              ? {
-                  height: locationAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [locationRowHeight, 0],
-                  }),
-                }
-              : null,
-            { opacity: locationAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
-            { overflow: "hidden" },
-          ]}
-        >
-          <View
-            style={{ flex: 1 }}
-            onLayout={(e) => {
-              if (!locationRowHeight) setLocationRowHeight(e.nativeEvent.layout.height);
-            }}
-          >
-            <Text style={styles.greeting}>
-              {greeting()}{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
-            </Text>
-            <Pressable style={styles.locationRow} onPress={() => setPickerOpen(true)}>
-              <LocationPinIcon color="#59A85C" />
-              <Text style={styles.headerCity} numberOfLines={1}>
-                {city ? city : "Select your city"}
+  const categoriesBlock = categories.length > 1 && (
+    <View style={styles.categoriesSection}>
+      <View style={styles.categoriesHeaderRow}>
+        <Text style={styles.categoriesTitle}>Shop by category</Text>
+        <Pressable onPress={openCategoriesModal} hitSlop={8}>
+          <Text style={styles.viewAllLink}>View all</Text>
+        </Pressable>
+      </View>
+      <View style={styles.categoryGrid}>
+        {gridCategories.map((c) => {
+          const active = category === c;
+          return (
+            <Pressable key={c} style={styles.categoryTile} onPress={() => setCategory(c)}>
+              <View style={[styles.categoryIconWrap, active && styles.categoryIconWrapActive]}>
+                <Text style={styles.categoryIconText}>{CATEGORY_ICON[c] ?? "🛒"}</Text>
+              </View>
+              <Text style={[styles.categoryTileText, active && styles.categoryTileTextActive]} numberOfLines={1}>
+                {c}
               </Text>
-              <Text style={styles.chevron}>▾</Text>
             </Pressable>
-          </View>
-          <View style={styles.vegToggleCompact}>
-            <View style={[styles.vegDotOuter, { borderColor: "#59A85C" }]}>
-              <View style={[styles.vegDotInner, { backgroundColor: "#59A85C" }]} />
+          );
+        })}
+        {hasMoreCategories && (
+          <Pressable style={styles.categoryTile} onPress={openCategoriesModal}>
+            <View style={styles.categoryIconWrapMore}>
+              <Text style={styles.categoryIconText}>•••</Text>
             </View>
-            <Text style={styles.vegLabel}>Veg</Text>
-            <Switch
-              value={vegOnly}
-              onValueChange={setVegOnly}
-              trackColor={{ false: colors.border, true: "#B7E4C7" }}
-              thumbColor={vegOnly ? "#59A85C" : "#fff"}
-            />
-          </View>
-        </Animated.View>
-
-        {!!city && (
-          <>
-            <View style={styles.searchBar}>
-              <SearchIcon color={colors.primary} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search stores or products"
-                placeholderTextColor={colors.muted}
-                value={search}
-                onChangeText={setSearch}
-              />
-              <Pressable style={styles.filterButton} onPress={onMicPress} hitSlop={8}>
-                <MicIcon color={colors.primaryDark} />
-              </Pressable>
-            </View>
-
-            {!hasActiveFilters && !!heroShops.length && (
-              <Animated.View
-                style={[
-                  heroSectionHeight
-                    ? {
-                        height: locationAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [heroSectionHeight, 0],
-                        }),
-                      }
-                    : null,
-                  { opacity: locationAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
-                  { overflow: "hidden" },
-                ]}
-              >
-                <View
-                  style={{ marginTop: spacing.sm }}
-                  onLayout={(e) => {
-                    if (!heroSectionHeight) setHeroSectionHeight(e.nativeEvent.layout.height);
-                  }}
-                >
-                  <HeroCarousel shops={heroShops} />
-                </View>
-              </Animated.View>
-            )}
-          </>
+            <Text style={styles.categoryTileText} numberOfLines={1}>
+              More
+            </Text>
+          </Pressable>
         )}
       </View>
+    </View>
+  );
+
+  const storesHeaderBlock = !!filteredShops.length && (
+    <View style={styles.storesSectionRow}>
+      <Text style={styles.storesSectionTitle}>
+        {hasActiveFilters ? "Stores matching" : "Stores near you"}
+      </Text>
+      <Text style={styles.storesSectionCount}>
+        {hasActiveFilters ? filteredShops.length : `${filteredShops.length} in ${city}`}
+      </Text>
+    </View>
+  );
+
+  type ListEntry =
+    | { type: "brand" }
+    | { type: "search" }
+    | { type: "hero" }
+    | { type: "categories" }
+    | { type: "storesHeader" }
+    | { type: "shop"; shop: Shop };
+
+  const listEntries = useMemo<ListEntry[]>(() => {
+    const entries: ListEntry[] = [{ type: "brand" }, { type: "search" }];
+    if (!hasActiveFilters && heroShops.length) entries.push({ type: "hero" });
+    if (categories.length > 1) entries.push({ type: "categories" });
+    if (filteredShops.length) entries.push({ type: "storesHeader" });
+    for (const shop of filteredShops) entries.push({ type: "shop", shop });
+    return entries;
+  }, [hasActiveFilters, heroShops, categories.length, filteredShops]);
+
+  const brandAndGreeting = (
+    <>
+      <Image
+        source={require("../../assets/images/grovia-logo-lockup.png")}
+        style={styles.brandLogo}
+        contentFit="contain"
+      />
+
+      <View style={styles.headerTop}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.greeting}>
+            {greeting()}{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}
+          </Text>
+          <Pressable style={styles.locationRow} onPress={() => setPickerOpen(true)}>
+            <LocationPinIcon color="#59A85C" />
+            <Text style={styles.headerCity} numberOfLines={1}>
+              {city ? city : "Select your city"}
+            </Text>
+            <Text style={styles.chevron}>▾</Text>
+          </Pressable>
+        </View>
+        <View style={styles.vegToggleCompact}>
+          <View style={[styles.vegDotOuter, { borderColor: "#59A85C" }]}>
+            <View style={[styles.vegDotInner, { backgroundColor: "#59A85C" }]} />
+          </View>
+          <Text style={styles.vegLabel}>Veg</Text>
+          <Switch
+            value={vegOnly}
+            onValueChange={setVegOnly}
+            trackColor={{ false: colors.border, true: "#B7E4C7" }}
+            thumbColor={vegOnly ? "#59A85C" : "#fff"}
+          />
+        </View>
+      </View>
+    </>
+  );
+
+  const searchBar = (
+    <View style={styles.searchBar}>
+      <SearchIcon color={colors.primary} />
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Search stores or products"
+        placeholderTextColor={colors.muted}
+        value={search}
+        onChangeText={setSearch}
+      />
+      <Pressable style={styles.filterButton} onPress={onMicPress} hitSlop={8}>
+        <MicIcon color={colors.primaryDark} />
+      </Pressable>
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      {!showStoresList && (
+        <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+          {brandAndGreeting}
+          {!!city && searchBar}
+        </View>
+      )}
 
       {!city ? (
         <View style={styles.empty}>
@@ -428,8 +425,6 @@ export default function Home() {
       ) : shopsQuery.isError || !shopsQuery.data?.length ? (
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
-          onScroll={onListScroll}
-          scrollEventThrottle={16}
           refreshControl={
             <RefreshControl refreshing={manualRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
@@ -446,68 +441,31 @@ export default function Home() {
           <Text style={styles.emptyText}>Nothing matches your filters.</Text>
         </View>
       ) : (
+        <View style={{ flex: 1, paddingTop: insets.top + 12, overflow: "hidden" }}>
         <FlatList
-          data={filteredShops}
-          keyExtractor={(item) => item._id}
+          data={listEntries}
+          keyExtractor={(entry, index) => (entry.type === "shop" ? entry.shop._id : `${entry.type}-${index}`)}
           contentContainerStyle={{ padding: 16, paddingTop: 16, gap: 14 }}
-          onScroll={onListScroll}
-          scrollEventThrottle={16}
+          stickyHeaderIndices={[1]}
           refreshControl={
             <RefreshControl refreshing={manualRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />
           }
-          ListHeaderComponent={
-            <>
-              {categories.length > 1 && (
-                <View style={styles.categoriesSection}>
-                  <View style={styles.categoriesHeaderRow}>
-                    <Text style={styles.categoriesTitle}>Shop by category</Text>
-                    <Pressable onPress={openCategoriesModal} hitSlop={8}>
-                      <Text style={styles.viewAllLink}>View all</Text>
-                    </Pressable>
-                  </View>
-                  <View style={styles.categoryGrid}>
-                    {gridCategories.map((c) => {
-                      const active = category === c;
-                      return (
-                        <Pressable key={c} style={styles.categoryTile} onPress={() => setCategory(c)}>
-                          <View style={[styles.categoryIconWrap, active && styles.categoryIconWrapActive]}>
-                            <Text style={styles.categoryIconText}>{CATEGORY_ICON[c] ?? "🛒"}</Text>
-                          </View>
-                          <Text
-                            style={[styles.categoryTileText, active && styles.categoryTileTextActive]}
-                            numberOfLines={1}
-                          >
-                            {c}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                    {hasMoreCategories && (
-                      <Pressable style={styles.categoryTile} onPress={openCategoriesModal}>
-                        <View style={styles.categoryIconWrapMore}>
-                          <Text style={styles.categoryIconText}>•••</Text>
-                        </View>
-                        <Text style={styles.categoryTileText} numberOfLines={1}>
-                          More
-                        </Text>
-                      </Pressable>
-                    )}
-                  </View>
-                </View>
-              )}
-              {!!filteredShops.length && (
-                <View style={styles.storesSectionRow}>
-                  <Text style={styles.storesSectionTitle}>
-                    {hasActiveFilters ? "Stores matching" : "Stores near you"}
-                  </Text>
-                  <Text style={styles.storesSectionCount}>
-                    {hasActiveFilters ? filteredShops.length : `${filteredShops.length} in ${city}`}
-                  </Text>
-                </View>
-              )}
-            </>
-          }
-          renderItem={({ item }) => <ShopCard shop={item} />}
+          renderItem={({ item: entry }) => {
+            switch (entry.type) {
+              case "brand":
+                return <View style={styles.scrollingBrandHeader}>{brandAndGreeting}</View>;
+              case "search":
+                return <View style={styles.stickySearchWrap}>{searchBar}</View>;
+              case "hero":
+                return <HeroCarousel shops={heroShops} />;
+              case "categories":
+                return categoriesBlock || null;
+              case "storesHeader":
+                return storesHeaderBlock || null;
+              case "shop":
+                return <ShopCard shop={entry.shop} />;
+            }
+          }}
           ListFooterComponent={
             filteredItems.length ? (
               <View style={{ marginTop: filteredShops.length ? 22 : 0 }}>
@@ -523,6 +481,7 @@ export default function Home() {
             ) : undefined
           }
         />
+        </View>
       )}
 
       <Modal visible={pickerOpen} animationType="slide" onRequestClose={() => setPickerOpen(false)}>
@@ -784,6 +743,14 @@ const styles = StyleSheet.create({
     ...shadow.sm,
   },
   brandLogo: { height: 36, aspectRatio: 1980 / 520, alignSelf: "flex-start", marginBottom: 2 },
+  scrollingBrandHeader: { marginBottom: spacing.xl },
+  stickySearchWrap: {
+    backgroundColor: colors.bg,
+    marginHorizontal: -spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
+  },
   headerTop: { flexDirection: "row", alignItems: "flex-start" },
   greeting: { ...typography.bodySm, color: colors.muted },
   locationRow: { flexDirection: "row", alignItems: "center", marginTop: 2, gap: 4 },
