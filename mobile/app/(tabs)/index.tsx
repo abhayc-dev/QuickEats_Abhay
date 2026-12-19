@@ -742,7 +742,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.xl,
     ...shadow.sm,
   },
-  brandLogo: { height: 28, aspectRatio: 1980 / 520, alignSelf: "flex-start", marginBottom: 4 },
+  brandLogo: { height: 28, aspectRatio: 1980 / 520, alignSelf: "flex-start", marginBottom: 9 },
   scrollingBrandHeader: { marginBottom: 0 },
   stickySearchWrap: {
     backgroundColor: colors.bg,
